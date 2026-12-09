@@ -1,4 +1,4 @@
-import type { Constat, Referentiel, ResultatCritere, Statut, ZoneManuelle } from './types.js';
+import type { Constat, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../types.js';
 import { lienCritere } from './referentiel.js';
 
 /**

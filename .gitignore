@@ -3,3 +3,4 @@ dist/
 rapports/
 *.log
 .DS_Store
+extension-dist/

@@ -1,16 +1,21 @@
 {
   "name": "a11y-checker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Outil personnel de pré-audit RGAA, hors ligne",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "bin": { "a11y-checker": "dist/cli.js" },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "a11y-checker": "dist/cli.js"
+  },
   "scripts": {
     "audit": "tsx src/cli.ts",
+    "extension": "tsx scripts/construire-extension.ts",
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p extension/tsconfig.json",
+    "test": "npm run -s extension && node --import tsx --test test/*.test.ts",
     "postinstall": "playwright install chromium"
   },
   "dependencies": {
@@ -18,7 +23,9 @@
     "playwright": "^1.57.0"
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.10",
     "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }

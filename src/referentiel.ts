@@ -1,41 +1,40 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import type { Critere, Referentiel } from './types.js';
+import type { Referentiel } from './types.js';
+import { construireReferentiel, type FichierCorrespondance, type FichierReferentiel } from './coeur/referentiel.js';
 
-const DOSSIER = fileURLToPath(new URL('../referentiels/', import.meta.url));
+export const DOSSIER_REFERENTIELS = fileURLToPath(new URL('../referentiels/', import.meta.url));
+
+export interface IndexReferentiels {
+  defaut: string;
+  versions: string[];
+}
+
+export async function lireIndex(): Promise<IndexReferentiels> {
+  return JSON.parse(await readFile(path.join(DOSSIER_REFERENTIELS, 'index.json'), 'utf8')) as IndexReferentiels;
+}
+
+export async function lireFichiers(version: string): Promise<{ ref: FichierReferentiel; corr: FichierCorrespondance }> {
+  const dossier = path.join(DOSSIER_REFERENTIELS, `rgaa-${version}`);
+  return {
+    ref: JSON.parse(await readFile(path.join(dossier, 'referentiel.json'), 'utf8')),
+    corr: JSON.parse(await readFile(path.join(dossier, 'correspondance-axe.json'), 'utf8')),
+  };
+}
 
 /**
  * Charge un référentiel versionné depuis referentiels/rgaa-<version>/.
  * Ajouter une version du RGAA = ajouter un dossier, sans toucher au moteur.
  */
 export async function chargerReferentiel(version?: string): Promise<Referentiel> {
-  const index = JSON.parse(await readFile(path.join(DOSSIER, 'index.json'), 'utf8')) as {
-    defaut: string;
-    versions: string[];
-  };
+  const index = await lireIndex();
   const v = version ?? index.defaut;
   if (!index.versions.includes(v)) {
     throw new Error(`Version du RGAA inconnue : ${v}. Versions disponibles : ${index.versions.join(', ')}`);
   }
-  const dossier = path.join(DOSSIER, `rgaa-${v}`);
-  const ref = JSON.parse(await readFile(path.join(dossier, 'referentiel.json'), 'utf8')) as Omit<
-    Referentiel,
-    'correspondanceAxe'
-  >;
-  const corr = JSON.parse(await readFile(path.join(dossier, 'correspondance-axe.json'), 'utf8')) as {
-    regles: Record<string, string[]>;
-    seulementAVerifier?: { regles: string[] };
-  };
-  const ids = new Set(ref.criteres.map((c) => c.id));
-  for (const [regle, criteres] of Object.entries(corr.regles)) {
-    for (const id of criteres) {
-      if (!ids.has(id)) throw new Error(`correspondance-axe : la règle ${regle} vise le critère ${id}, absent du référentiel ${v}`);
-    }
-  }
-  return { ...ref, correspondanceAxe: corr.regles, axeSeulementAVerifier: corr.seulementAVerifier?.regles ?? [] };
+  const { ref, corr } = await lireFichiers(v);
+  return construireReferentiel(ref, corr);
 }
 
-export function lienCritere(ref: Referentiel, critere: Critere): string {
-  return `${ref.urlBase}#${critere.id}`;
-}
+export { lienCritere } from './coeur/referentiel.js';

@@ -1,3 +1,4 @@
+import { codeLisible } from '../coeur/affichage.js';
 import type { ResultatAudit, ResultatCritere, ResultatPage, Statut, ZoneManuelle, ElementInfo } from '../types.js';
 
 const LIBELLES: Record<Statut, string> = {
@@ -18,7 +19,7 @@ function element(el: ElementInfo, legende: string): string {
   const capture = el.capture
     ? `<img src="data:image/png;base64,${el.capture}" alt="Capture : ${esc(legende)}" class="capture">`
     : '';
-  return `<figure>${capture}<figcaption><code>${esc(el.html)}</code></figcaption></figure>`;
+  return `<figure>${capture}<figcaption><code>${esc(codeLisible(el.html))}</code></figcaption></figure>`;
 }
 
 function critere(c: ResultatCritere): string {

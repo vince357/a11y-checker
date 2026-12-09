@@ -30,6 +30,17 @@ agregation.ts ── un statut par critère : NC > AV > C > NA
 report/html.ts ── rapport HTML autonome et accessible (+ export JSON)
 ```
 
+## Deux interfaces, un seul cœur
+
+- **Ligne de commande** (`src/cli.ts`) : Playwright, échantillons de pages, rapport HTML d'archive.
+- **Extension Chrome** (`extension/`) : panneau latéral dans le navigateur de l'auditeur, bouton
+  « Montrer » qui encadre l'élément dans la page. C'est l'outil de travail page par page.
+
+Les deux partagent `src/coeur/` (référentiel, traduction axe, agrégation, sans dépendance à Node) et
+les scripts de page `scripts-page/` (contrôles maison, surligneur), injectés tels quels.
+`scripts/construire-extension.ts` assemble `extension-dist/` : panneau compilé avec esbuild,
+axe-core et sa traduction française, scripts de page, et tous les référentiels dans `referentiels.json`.
+
 ## Modules
 
 | Fichier | Rôle |
@@ -40,7 +51,11 @@ report/html.ts ── rapport HTML autonome et accessible (+ export JSON)
 | `src/referentiel.ts` | Chargement et validation d'une version du RGAA |
 | `src/engines/axe.ts` | Exécution d'axe-core et traduction en constats RGAA |
 | `src/checks/maison.ts` | Contrôles propres au RGAA (exécutés dans la page) |
-| `src/agregation.ts` | Règles de calcul du statut d'un critère |
+| `src/coeur/agregation.ts` | Règles de calcul du statut d'un critère |
+| `src/coeur/axe.ts` | Traduction des résultats axe en constats RGAA |
+| `src/coeur/referentiel.ts` | Assemblage et validation d'un référentiel |
+| `extension/src/panneau.ts` | Panneau latéral de l'extension |
+| `scripts-page/surligneur.js` | Encadrement et focus des éléments dans la page |
 | `src/report/html.ts` | Rapport HTML |
 | `referentiels/` | Critères et correspondances, par version |
 
@@ -76,21 +91,18 @@ Chaque zone est accompagnée de la capture de l'élément et de son code.
 Les contrôles maison visent aujourd'hui des numéros du RGAA 4.1.2 en dur. Lors du passage au RGAA 5,
 ils devront être rattachés à la version (étape prévue, pas encore faite).
 
-## Interface : web locale ou app macOS
+## Interface
 
-Le moteur ne dépend d'aucune interface : `auditerPage()` prend une URL et renvoie un objet JSON.
-On peut donc choisir l'interface plus tard sans rien réécrire.
-
-- **Maintenant :** ligne de commande + rapport HTML ouvert dans le navigateur.
-- **Étape suivante proposée :** petite appli web locale (`localhost`) avec formulaire d'URL, historique
-  des audits et cases à cocher pour qualifier chaque zone manuelle.
-- **Ensuite, si utile :** l'empaqueter en app macOS (Electron, qui embarque déjà Chromium et Node),
-  pour un lancement par double-clic.
+Choix fait en v0.2 : l'extension Chrome devient l'interface de travail (lien direct entre un message
+et l'élément dans la page), la ligne de commande reste pour les échantillons et l'archive.
+Une app macOS n'est plus nécessaire à court terme. Une version Firefox est possible avec peu de
+changements ; Safari demanderait Xcode.
 
 ## Pistes suivantes
 
 - Couvrir davantage de critères (le RGAA en compte 106).
-- Qualification des zones manuelles dans le rapport, avec export de la grille d'audit.
+- Qualification des zones manuelles dans le panneau (décorative / porteuse d'information), avec export de la grille d'audit.
+- Analyse des iframes de même origine depuis l'extension.
 - Tests de contraste sur fond d'image par échantillonnage des pixels de la capture.
 - États de page (menus, modales) et pages derrière authentification.
 - Vérifier le format des ancres du site officiel (`#1.1`) pour les liens vers les critères.

@@ -1,0 +1,26 @@
+:root { color-scheme: light dark; --nc: #a8002a; --av: #8a4500; --c: #146614; --na: #555; --zone: #5a2ca0; --bord: #8888; }
+body { font: 14px/1.45 system-ui, sans-serif; margin: 0; padding: .75rem; }
+h1 { font-size: 1.1rem; margin: 0 0 .5rem; }
+h2 { font-size: 1rem; margin: 1rem 0 .5rem; }
+button { font: inherit; padding: .35rem .7rem; border-radius: .3rem; border: 1px solid currentColor; background: #0b57d0; color: #fff; cursor: pointer; }
+button.secondaire, .element button { background: transparent; color: inherit; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.page { word-break: break-all; font-size: .85rem; }
+.synthese { list-style: none; padding: 0; display: flex; gap: .75rem; flex-wrap: wrap; }
+.liste { padding: 0; list-style: none; }
+.liste > li { border-top: 1px solid var(--bord); padding: .4rem 0; }
+ol.liste { counter-reset: z; }
+ol.liste > li::before { counter-increment: z; content: counter(z) ". "; font-weight: bold; }
+summary { cursor: pointer; }
+.statut { display: inline-block; font-weight: bold; font-size: .8rem; padding: 0 .35rem; border-radius: .25rem; color: #fff; }
+.statut-NC { background: var(--nc); } .statut-AV { background: var(--av); } .statut-C { background: var(--c); } .statut-NA { background: var(--na); }
+.constat { margin: .4rem 0 .4rem .5rem; padding-left: .5rem; border-left: 3px solid var(--bord); }
+.element { display: flex; gap: .4rem; align-items: flex-start; margin: .25rem 0; }
+.element button { flex: none; font-size: .8rem; padding: .1rem .5rem; }
+code { font-size: .78rem; word-break: break-all; }
+.source { font-size: .75rem; opacity: .8; }
+dl { margin: .25rem 0; font-size: .85rem; } dt { font-weight: bold; } dd { margin: 0 0 .2rem .75rem; word-break: break-all; }
+pre { white-space: pre-wrap; margin: 0; }
+.avertissement { font-size: .8rem; opacity: .85; margin-top: 1.5rem; }
+.introuvable { color: var(--nc); font-size: .8rem; }

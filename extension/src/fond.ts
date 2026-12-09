@@ -1,2 +1,76 @@
-// Un clic sur l'icône de l'extension ouvre le panneau latéral.
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => undefined);
+// Arrière-plan de l'extension : injecte les scripts dans l'onglet audité et répond au panneau.
+import type { Requete, Reponse } from './messages.js';
+
+const SCRIPTS_PAGE = ['page/axe.min.js', 'page/axe-fr.js', 'page/surligneur.js'];
+
+// Chrome : un clic sur l'icône ouvre le panneau latéral.
+// Firefox : un clic sur l'icône ouvre ou ferme la barre latérale.
+const api = chrome as any;
+if (api.sidePanel?.setPanelBehavior) {
+  api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => undefined);
+} else if (typeof (globalThis as any).browser?.sidebarAction?.toggle === 'function') {
+  chrome.action.onClicked.addListener(() => (globalThis as any).browser.sidebarAction.toggle());
+}
+
+async function executer<T>(tabId: number, func: (...args: any[]) => T | Promise<T>, args: unknown[] = []): Promise<T> {
+  const injection = { target: { tabId }, func, args } as unknown as chrome.scripting.ScriptInjection<[], T>;
+  const [r] = await chrome.scripting.executeScript(injection);
+  return r?.result as T;
+}
+
+async function preparer(tabId: number) {
+  await chrome.scripting.executeScript({ target: { tabId }, files: SCRIPTS_PAGE });
+}
+
+async function traiter(req: Requete): Promise<unknown> {
+  switch (req.type) {
+    case 'analyser': {
+      const onglet = await chrome.tabs.get(req.tabId);
+      if (!onglet.url || !/^(https?|file):/.test(onglet.url)) {
+        throw new Error('cette page ne peut pas être analysée (seules les pages http, https et file le peuvent).');
+      }
+      await preparer(req.tabId);
+      await executer(req.tabId, () => (window as any).__a11yc.effacer());
+      const [maison] = await chrome.scripting.executeScript({ target: { tabId: req.tabId }, files: ['page/controles-maison.js'] });
+      const axe = await executer(
+        req.tabId,
+        async (runOnly: string[]) => {
+          const r = await (window as any).axe.run(document, {
+            runOnly: { type: 'rule', values: runOnly },
+            resultTypes: ['violations', 'incomplete', 'passes'],
+          });
+          const garder = (l: any[]) =>
+            l.map((x) => ({ id: x.id, help: x.help, nodes: x.nodes.map((n: any) => ({ target: n.target, html: n.html })) }));
+          return { violations: garder(r.violations), incomplete: garder(r.incomplete), passes: garder(r.passes) };
+        },
+        [req.regles],
+      );
+      return { maison: maison.result, axe, titre: onglet.title ?? '', url: onglet.url ?? '' };
+    }
+    case 'montrer':
+      await preparer(req.tabId);
+      return executer(req.tabId, (s: string, l: string, t: string) => (window as any).__a11yc.montrer(s, l, t), [
+        req.selecteur,
+        req.libelle,
+        req.statut,
+      ]);
+    case 'toutMontrer':
+      await preparer(req.tabId);
+      return executer(req.tabId, (l: unknown) => (window as any).__a11yc.toutMontrer(l), [req.liste]);
+    case 'effacer':
+      return executer(req.tabId, () => (window as any).__a11yc?.effacer());
+    case 'ouvrirLien': {
+      // Ouvre le lien dans un nouvel onglet, juste à côté de la page auditée, sans la remplacer.
+      const voisin = req.tabId !== undefined ? await chrome.tabs.get(req.tabId).catch(() => undefined) : undefined;
+      await chrome.tabs.create({ url: req.url, active: true, index: voisin ? voisin.index + 1 : undefined, windowId: voisin?.windowId });
+      return true;
+    }
+  }
+}
+
+chrome.runtime.onMessage.addListener((req: Requete, _exp, repondre: (r: Reponse) => void) => {
+  traiter(req)
+    .then((valeur) => repondre({ ok: true, valeur }))
+    .catch((e) => repondre({ ok: false, erreur: e instanceof Error ? e.message : String(e) }));
+  return true; // réponse asynchrone
+});

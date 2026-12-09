@@ -2,12 +2,11 @@
   "manifest_version": 3,
   "name": "a11y-checker – pré-audit RGAA",
   "short_name": "a11y-checker",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pré-audit RGAA de l'onglet courant, hors ligne. Usage personnel.",
-  "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "scripting", "sidePanel", "tabs"],
+  "permissions": ["activeTab", "scripting", "tabs"],
   "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "fond.js" },
-  "side_panel": { "default_path": "panneau.html" },
-  "action": { "default_title": "Ouvrir le pré-audit RGAA" }
+  "devtools_page": "devtools.html",
+  "icons": { "16": "icones/icone-16.png", "32": "icones/icone-32.png", "48": "icones/icone-48.png", "128": "icones/icone-128.png" },
+  "action": { "default_title": "Ouvrir le pré-audit RGAA", "default_icon": { "16": "icones/icone-16.png", "32": "icones/icone-32.png" } }
 }

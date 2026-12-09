@@ -3,6 +3,7 @@ import { traduireAxe, type ResultatsAxe } from '../../src/coeur/axe.js';
 import { codeLisible } from '../../src/coeur/affichage.js';
 import { construireReferentiel, type FichierCorrespondance, type FichierReferentiel } from '../../src/coeur/referentiel.js';
 import type { Constat, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
+import type { Requete, Reponse } from './messages.js';
 
 interface PaquetReferentiels {
   defaut: string;
@@ -37,22 +38,28 @@ async function chargerReferentiel(): Promise<Referentiel> {
   return construireReferentiel(ref, corr);
 }
 
-async function ongletCible(): Promise<chrome.tabs.Tab> {
+/** Dans les outils de développement, le panneau audite l'onglet inspecté. */
+const devtools = (chrome as any).devtools?.inspectedWindow as typeof chrome.devtools.inspectedWindow | undefined;
+
+/** Onglet à auditer. Les outils de développement n'ont pas accès à l'API tabs : on passe par l'arrière-plan. */
+async function ongletCible(): Promise<number> {
   const param = new URLSearchParams(location.search).get('onglet');
-  if (param) return chrome.tabs.get(Number(param));
+  if (param) return Number(param);
+  if (devtools) return devtools.tabId;
   const [onglet] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!onglet) throw new Error('Aucun onglet actif.');
-  return onglet;
+  if (!onglet?.id) throw new Error('Aucun onglet actif.');
+  return onglet.id;
 }
 
 function etat(message: string) {
   $('etat').textContent = message;
 }
 
-async function executer<T>(func: (...args: any[]) => T | Promise<T>, args: unknown[] = []): Promise<T> {
-  const injection = { target: { tabId: ongletId }, func, args } as unknown as chrome.scripting.ScriptInjection<[], T>;
-  const [r] = await chrome.scripting.executeScript(injection);
-  return r.result as T;
+async function envoyer<T>(req: Requete): Promise<T> {
+  const r = (await chrome.runtime.sendMessage(req)) as Reponse<T> | undefined;
+  if (!r) throw new Error('L’extension ne répond pas. Rechargez-la.');
+  if (!r.ok) throw new Error(r.erreur);
+  return r.valeur;
 }
 
 async function analyser() {
@@ -60,31 +67,16 @@ async function analyser() {
   bouton.disabled = true;
   etat('Analyse en cours…');
   try {
-    const onglet = await ongletCible();
-    if (!onglet.id || !onglet.url || !/^(https?|file):/.test(onglet.url)) {
-      throw new Error('Cette page ne peut pas être analysée (seules les pages http, https et file le peuvent).');
-    }
-    ongletId = onglet.id;
-    await chrome.scripting.executeScript({
-      target: { tabId: ongletId },
-      files: ['page/axe.min.js', 'page/axe-fr.js', 'page/surligneur.js'],
+    ongletId = await ongletCible();
+    const r = await envoyer<{ maison: { constats: Constat[]; zones: ZoneManuelle[] }; axe: ResultatsAxe; titre: string; url: string }>({
+      type: 'analyser',
+      tabId: ongletId,
+      regles: Object.keys(referentiel.correspondanceAxe),
     });
-    await executer(() => (window as any).__a11yc.effacer());
-    const [maison] = await chrome.scripting.executeScript({ target: { tabId: ongletId }, files: ['page/controles-maison.js'] });
-    const { constats, zones } = maison.result as { constats: Constat[]; zones: ZoneManuelle[] };
-    const regles = Object.keys(referentiel.correspondanceAxe);
-    const resultatsAxe = await executer(async (runOnly: string[]) => {
-      const r = await (window as any).axe.run(document, {
-        runOnly: { type: 'rule', values: runOnly },
-        resultTypes: ['violations', 'incomplete', 'passes'],
-      });
-      const garder = (l: any[]) =>
-        l.map((x) => ({ id: x.id, help: x.help, nodes: x.nodes.map((n: any) => ({ target: n.target, html: n.html })) }));
-      return { violations: garder(r.violations), incomplete: garder(r.incomplete), passes: garder(r.passes) };
-    }, [regles]);
-    const tous = [...constats, ...traduireAxe(resultatsAxe as ResultatsAxe, referentiel)];
+    const { constats, zones } = r.maison;
+    const tous = [...constats, ...traduireAxe(r.axe, referentiel)];
     const criteres = agreger(referentiel, tous, zones);
-    afficher(onglet, criteres, zones);
+    afficher(r.titre, r.url, criteres, zones);
     const nc = criteres.filter((c) => c.statut === 'NC').length;
     etat(`Analyse terminée : ${nc} critère(s) non conforme(s), ${zones.length} zone(s) à examiner.`);
   } catch (e) {
@@ -95,16 +87,19 @@ async function analyser() {
 }
 
 async function montrer(el: ElementInfo, libelle: string, type: string, retour: HTMLElement) {
-  const r = await executer(
-    (sel: string, lib: string, t: string) => (window as any).__a11yc.montrer(sel, lib, t),
-    [el.selecteur, libelle, type],
-  );
+  let r: { trouve: boolean; visible?: boolean } | undefined;
+  try {
+    r = await envoyer({ type: 'montrer', tabId: ongletId, selecteur: el.selecteur, libelle, statut: type });
+  } catch (e) {
+    retour.textContent = `Impossible de montrer l’élément : ${e instanceof Error ? e.message : String(e)}`;
+    return;
+  }
   $('effacer').hidden = false;
   retour.textContent = r?.trouve ? (r.visible ? '' : 'Élément présent mais invisible à l’écran.') : 'Élément introuvable : la page a changé, relancez l’analyse.';
 }
 
 async function toutMontrer(liste: { selecteur: string; libelle: string; type: string }[]) {
-  const n = await executer((l: unknown) => (window as any).__a11yc.toutMontrer(l), [liste]);
+  const n = await envoyer<number>({ type: 'toutMontrer', tabId: ongletId, liste });
   $('effacer').hidden = false;
   etat(`${n} élément(s) encadré(s) dans la page.`);
 }
@@ -113,7 +108,26 @@ function ligneElement(el: ElementInfo, libelle: string, type: string, n: number)
   const retour = h('span', { class: 'introuvable', role: 'status' });
   const bouton = h('button', { type: 'button', 'aria-label': `Montrer l’élément ${n} dans la page : ${libelle}` }, 'Montrer');
   bouton.addEventListener('click', () => montrer(el, libelle, type, retour));
-  return h('div', { class: 'element' }, bouton, h('div', {}, h('code', {}, codeLisible(el.html)), retour));
+  const boutons = h('div', { class: 'boutons' }, bouton);
+  if (devtools) {
+    // Ouvre l'élément dans l'inspecteur (onglet Éléments / Inspecteur).
+    const inspecter = h('button', { type: 'button', 'aria-label': `Inspecter l’élément ${n} : ${libelle}` }, 'Inspecter');
+    inspecter.addEventListener('click', () => {
+      devtools.eval(`inspect(document.querySelector(${JSON.stringify(el.selecteur)}))`);
+    });
+    boutons.append(inspecter);
+  }
+  return h('div', { class: 'element' }, boutons, h('div', {}, h('code', {}, codeLisible(el.html)), retour));
+}
+
+/** Lien ouvert dans un nouvel onglet à côté de la page auditée, sans la remplacer. */
+function lienExterne(url: string, texte: string): HTMLAnchorElement {
+  const a = h('a', { href: url, target: '_blank', rel: 'noopener' }, texte);
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    envoyer({ type: 'ouvrirLien', tabId: ongletId, url }).catch(() => window.open(url, '_blank', 'noopener'));
+  });
+  return a;
 }
 
 function blocConstat(c: Constat): HTMLElement {
@@ -144,7 +158,7 @@ function blocCritere(c: ResultatCritere): HTMLElement {
     c.zones ? ` (${c.zones} zone(s))` : '',
   );
   const details = h('details', {}, resume);
-  details.append(h('p', {}, h('a', { href: c.lien, target: '_blank', rel: 'noopener' }, `Critère ${c.id} sur le site du RGAA`)));
+  details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
   const elements = anomalies.flatMap((k) => k.elements.map((e) => ({ selecteur: e.selecteur, libelle: `${c.id} ${k.message}`, type: k.statut })));
   if (elements.length > 1) {
     const tout = h('button', { type: 'button', class: 'secondaire' }, `Encadrer les ${elements.length} éléments`);
@@ -170,9 +184,9 @@ function blocZone(z: ZoneManuelle, i: number): HTMLElement {
   );
 }
 
-function afficher(onglet: chrome.tabs.Tab, criteres: ResultatCritere[], zones: ZoneManuelle[]) {
+function afficher(titre: string, url: string, criteres: ResultatCritere[], zones: ZoneManuelle[]) {
   $('resultats').hidden = false;
-  $('page').textContent = `${onglet.title ?? ''} — ${onglet.url ?? ''}`;
+  $('page').textContent = `${titre} — ${url}`;
   const synthese = $('synthese');
   synthese.replaceChildren(
     ...(['NC', 'AV', 'C', 'NA'] as Statut[]).map((s) => h('li', {}, badge(s), ` ${criteres.filter((c) => c.statut === s).length}`)),
@@ -198,7 +212,7 @@ async function demarrer() {
   $('analyser').addEventListener('click', analyser);
   $('voir-c').addEventListener('change', filtrer);
   $('effacer').addEventListener('click', async () => {
-    await executer(() => (window as any).__a11yc.effacer());
+    await envoyer({ type: 'effacer', tabId: ongletId }).catch(() => undefined);
     $('effacer').hidden = true;
     etat('Cadres effacés.');
   });

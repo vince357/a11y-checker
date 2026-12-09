@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type BrowserContext, type Page } from 'playwright';
 
 const racine = fileURLToPath(new URL('..', import.meta.url));
-const dist = path.join(racine, 'extension-dist');
+const dist = path.join(racine, 'extension-dist', 'chrome');
 let serveur: Server;
 let contexte: BrowserContext;
 let page: Page;
@@ -55,6 +55,16 @@ test('« Montrer » encadre l’élément dans la page', async () => {
   assert.equal(await page.locator('[data-a11yc-calque]').count(), 1);
   const focus = await page.evaluate(() => document.activeElement?.tagName);
   assert.equal(focus, 'IFRAME', 'le cadre reçoit le focus');
+});
+
+test('le lien vers le RGAA s’ouvre dans un nouvel onglet sans quitter la page auditée', async () => {
+  const urlAvant = page.url();
+  const nouvelOnglet = contexte.waitForEvent('page');
+  await panneau.getByRole('link', { name: /Critère 2\.1 sur le site du RGAA/ }).click();
+  const onglet = await nouvelOnglet; // (son contenu peut être une page d'erreur hors ligne)
+  assert.notEqual(onglet, page);
+  assert.equal(page.url(), urlAvant);
+  await onglet.close();
 });
 
 test('« Encadrer toutes les zones » numérote les zones', async () => {

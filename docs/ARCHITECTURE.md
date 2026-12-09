@@ -33,8 +33,13 @@ report/html.ts ── rapport HTML autonome et accessible (+ export JSON)
 ## Deux interfaces, un seul cœur
 
 - **Ligne de commande** (`src/cli.ts`) : Playwright, échantillons de pages, rapport HTML d'archive.
-- **Extension Chrome** (`extension/`) : panneau latéral dans le navigateur de l'auditeur, bouton
-  « Montrer » qui encadre l'élément dans la page. C'est l'outil de travail page par page.
+- **Extension Chrome et Firefox** (`extension/`) : panneau latéral ou onglet « RGAA » des outils de
+  développement, bouton « Montrer » qui encadre l'élément dans la page. C'est l'outil de travail, page par page.
+
+Dans l'extension, seul l'arrière-plan (`extension/src/fond.ts`) agit sur la page : le panneau lui envoie
+des messages (`messages.ts`). C'est le seul chemin qui marche à l'identique dans le panneau latéral,
+les outils de développement, Chrome et Firefox. Le build produit deux dossiers à partir d'un manifeste
+commun : `side_panel` + service worker pour Chrome, `sidebar_action` + script d'arrière-plan pour Firefox.
 
 Les deux partagent `src/coeur/` (référentiel, traduction axe, agrégation, sans dépendance à Node) et
 les scripts de page `scripts-page/` (contrôles maison, surligneur), injectés tels quels.
@@ -93,10 +98,10 @@ ils devront être rattachés à la version (étape prévue, pas encore faite).
 
 ## Interface
 
-Choix fait en v0.2 : l'extension Chrome devient l'interface de travail (lien direct entre un message
-et l'élément dans la page), la ligne de commande reste pour les échantillons et l'archive.
-Une app macOS n'est plus nécessaire à court terme. Une version Firefox est possible avec peu de
-changements ; Safari demanderait Xcode.
+L'extension (Chrome et Firefox) est l'interface de travail, page par page : lien direct entre un message
+et l'élément dans la page. La gestion d'un échantillon de pages reste manuelle, côté auditeur.
+La ligne de commande est conservée pour un rapport d'archive, sans nouvel investissement.
+Pas d'app macOS ; Safari demanderait Xcode.
 
 ## Pistes suivantes
 

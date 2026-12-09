@@ -1,0 +1,9 @@
+/** Messages du panneau vers l'arrière-plan, qui seul agit sur la page (même chemin dans Chrome et Firefox). */
+export type Requete =
+  | { type: 'analyser'; tabId: number; regles: string[] }
+  | { type: 'montrer'; tabId: number; selecteur: string; libelle: string; statut: string }
+  | { type: 'toutMontrer'; tabId: number; liste: { selecteur: string; libelle: string; type: string }[] }
+  | { type: 'effacer'; tabId: number }
+  | { type: 'ouvrirLien'; tabId?: number; url: string };
+
+export type Reponse<T = unknown> = { ok: true; valeur: T } | { ok: false; erreur: string };

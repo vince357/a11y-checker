@@ -24,3 +24,5 @@ dl { margin: .25rem 0; font-size: .85rem; } dt { font-weight: bold; } dd { margi
 pre { white-space: pre-wrap; margin: 0; }
 .avertissement { font-size: .8rem; opacity: .85; margin-top: 1.5rem; }
 .introuvable { color: var(--nc); font-size: .8rem; }
+.boutons { display: flex; flex-direction: column; gap: .2rem; flex: none; }
+.boutons button { font-size: .8rem; padding: .1rem .5rem; background: transparent; color: inherit; }

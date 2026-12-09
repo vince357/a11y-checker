@@ -1,0 +1,73 @@
+/** Statuts RGAA : Conforme, Non conforme, Non applicable, À vérifier manuellement. */
+export type Statut = 'C' | 'NC' | 'NA' | 'AV';
+
+export type Couverture = 'auto' | 'partielle' | 'manuelle';
+
+export interface Critere {
+  id: string;
+  theme: string;
+  titre: string;
+  couverture: Couverture;
+}
+
+export interface Referentiel {
+  version: string;
+  nom: string;
+  officiel: boolean;
+  urlBase: string;
+  criteres: Critere[];
+  /** Règle axe-core -> identifiants de critères RGAA. */
+  correspondanceAxe: Record<string, string[]>;
+  /** Règles axe dont une violation donne « à vérifier » et non « non conforme ». */
+  axeSeulementAVerifier: string[];
+}
+
+export interface ElementInfo {
+  selecteur: string;
+  html: string;
+  /** Capture PNG de l'élément, encodée en base64. */
+  capture?: string;
+}
+
+/** Un résultat élémentaire produit par un moteur (axe-core ou contrôle maison). */
+export interface Constat {
+  critere: string;
+  statut: Statut;
+  source: 'axe' | 'maison';
+  regle: string;
+  message: string;
+  elements: ElementInfo[];
+}
+
+/** Une zone que l'auditeur doit examiner à la main. */
+export interface ZoneManuelle {
+  type: 'image' | 'image-fond' | 'svg' | 'titre-page' | 'plan-titres';
+  criteres: string[];
+  consigne: string;
+  element?: ElementInfo;
+  details: Record<string, string>;
+}
+
+export interface ResultatCritere extends Critere {
+  statut: Statut;
+  lien: string;
+  constats: Constat[];
+  zones: number;
+}
+
+export interface ResultatPage {
+  url: string;
+  titre: string;
+  date: string;
+  referentiel: string;
+  criteres: ResultatCritere[];
+  zones: ZoneManuelle[];
+  erreur?: string;
+}
+
+export interface ResultatAudit {
+  outil: string;
+  referentiel: string;
+  date: string;
+  pages: ResultatPage[];
+}

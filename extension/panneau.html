@@ -16,7 +16,12 @@
 </header>
 <main id="resultats" hidden>
   <p id="page" class="page"></p>
-  <ul id="synthese" class="synthese" aria-label="Synthèse"></ul>
+  <ul id="synthese" class="synthese" aria-label="Synthèse (vos décisions comprises)"></ul>
+  <p id="avancement" class="avancement"></p>
+  <div class="actions" role="group" aria-label="Exporter pour la grille d’audit">
+    <button type="button" id="export-criteres" class="secondaire">Exporter les critères (CSV)</button>
+    <button type="button" id="export-zones" class="secondaire">Exporter les zones (CSV)</button>
+  </div>
   <div class="filtres" role="group" aria-label="Afficher">
     <label><input type="checkbox" id="voir-c"> Critères conformes et non applicables</label>
   </div>
@@ -29,6 +34,7 @@
     <button type="button" id="tout-zones" class="secondaire">Encadrer toutes les zones</button>
     <ol id="zones" class="liste"></ol>
   </section>
+  <p><button type="button" id="oublier" class="secondaire">Effacer ma qualification de cette page</button></p>
   <p class="avertissement">Première passe automatique : elle ne remplace pas un audit.</p>
 </main>
 <script src="panneau.js"></script>

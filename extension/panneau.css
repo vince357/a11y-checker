@@ -26,3 +26,13 @@ pre { white-space: pre-wrap; margin: 0; }
 .introuvable { color: var(--nc); font-size: .8rem; }
 .boutons { display: flex; flex-direction: column; gap: .2rem; flex: none; }
 .boutons button { font-size: .8rem; padding: .1rem .5rem; background: transparent; color: inherit; }
+
+.decision { margin: .4rem 0; padding: .4rem .5rem; border: 1px dashed var(--bord); border-radius: .3rem; }
+fieldset.radios { border: 0; padding: 0; margin: 0 0 .3rem; display: flex; flex-wrap: wrap; gap: .1rem .8rem; }
+fieldset.radios legend { font-weight: bold; font-size: .8rem; padding: 0; margin-bottom: .1rem; width: 100%; }
+fieldset.radios label { font-size: .85rem; margin-left: .2rem; }
+.note label { display: block; font-size: .8rem; font-weight: bold; }
+.note textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; }
+#zones > li[data-qualifiee="oui"] > strong::after { content: " ✓ qualifiée"; color: var(--c); }
+.auto { font-size: .8rem; opacity: .85; }
+.avancement { font-size: .85rem; }

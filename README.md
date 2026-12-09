@@ -55,6 +55,19 @@ npm run extension    # construit extension-dist/chrome et extension-dist/firefox
   **à gauche, à droite, en bas** ou dans une fenêtre séparée (menu ⋮ des outils de développement).
   Il ajoute un bouton **Inspecter** qui ouvre l'élément dans l'inspecteur.
 
+### Qualifier sur place et exporter
+
+Dans chaque zone à examiner : **nature** de l'image (décorative / porteuse d'information), **verdict**
+(conforme / non conforme) et **note**. Dans chaque critère : **votre décision**, qui prime sur le statut
+automatique, et une note. Tout est enregistré automatiquement, par page (URL sans ancre), dans le
+stockage local du navigateur ; une nouvelle analyse de la même page retrouve la qualification.
+
+Deux exports CSV (séparateur « ; », UTF-8, ouverts directement par Excel, importables dans Google Sheets) :
+
+- **critères** : une ligne par critère, statut automatique, décision, statut final, nombre de zones
+  non conformes ou non qualifiées, notes ;
+- **zones** : une ligne par zone, avec son code, la nature, le verdict et la note.
+
 ### Installer dans Chrome (une fois)
 
 1. `chrome://extensions`, activer le **Mode développeur** ;

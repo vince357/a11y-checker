@@ -60,6 +60,7 @@ axe-core et sa traduction française, scripts de page, et tous les référentiel
 | `src/coeur/axe.ts` | Traduction des résultats axe en constats RGAA |
 | `src/coeur/referentiel.ts` | Assemblage et validation d'un référentiel |
 | `extension/src/panneau.ts` | Panneau latéral de l'extension |
+| `src/coeur/qualification.ts` | Qualification de l'auditeur (clés de zones stables) et exports CSV |
 | `scripts-page/surligneur.js` | Encadrement et focus des éléments dans la page |
 | `src/report/html.ts` | Rapport HTML |
 | `referentiels/` | Critères et correspondances, par version |
@@ -106,7 +107,6 @@ Pas d'app macOS ; Safari demanderait Xcode.
 ## Pistes suivantes
 
 - Couvrir davantage de critères (le RGAA en compte 106).
-- Qualification des zones manuelles dans le panneau (décorative / porteuse d'information), avec export de la grille d'audit.
 - Analyse des iframes de même origine depuis l'extension.
 - Tests de contraste sur fond d'image par échantillonnage des pixels de la capture.
 - États de page (menus, modales) et pages derrière authentification.

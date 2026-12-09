@@ -67,6 +67,39 @@ test('le lien vers le RGAA s’ouvre dans un nouvel onglet sans quitter la page 
   await onglet.close();
 });
 
+test('la qualification d’une zone est mémorisée et exportée en CSV', async () => {
+  const zone = panneau.locator('#zones > li').nth(1); // première image
+  await zone.getByRole('radio', { name: 'Porteuse d’information' }).check();
+  await zone.getByRole('radio', { name: 'Non conforme' }).check();
+  await zone.getByRole('textbox', { name: /Note sur la zone 2/ }).fill('Graphique : alternative à fournir');
+  await panneau.getByText(/1 zone\(s\) qualifiée\(s\) sur 6/).waitFor();
+  await panneau.waitForTimeout(600); // enregistrement différé de la note
+
+  // Nouvelle analyse : la qualification revient.
+  await panneau.getByRole('button', { name: 'Analyser cet onglet' }).click();
+  await panneau.getByText(/Analyse terminée/).waitFor();
+  const zone2 = panneau.locator('#zones > li').nth(1);
+  assert.equal(await zone2.getByRole('radio', { name: 'Non conforme' }).isChecked(), true);
+  assert.equal(await zone2.getByRole('textbox').inputValue(), 'Graphique : alternative à fournir');
+
+  const telechargement = panneau.waitForEvent('download');
+  await panneau.getByRole('button', { name: 'Exporter les zones (CSV)' }).click();
+  const fichier = await telechargement;
+  assert.match(fichier.suggestedFilename(), /^rgaa-127-0-0-1-zones-\d{4}-\d{2}-\d{2}\.csv$/);
+  const contenu = await readFile(await fichier.path(), 'utf8');
+  assert.match(contenu, /Porteuse d’information;Non conforme;Graphique : alternative à fournir/);
+});
+
+test('la décision sur un critère change la synthèse', async () => {
+  await panneau.locator('#voir-c').check();
+  const critere = panneau.locator('#criteres > li', { hasText: '8.6' });
+  await critere.locator('summary').click();
+  await critere.getByRole('radio', { name: 'Conforme', exact: true }).check();
+  assert.equal(await critere.getAttribute('data-statut'), 'C');
+  assert.match((await critere.locator('summary').textContent()) ?? '', /auto : À vérifier/);
+  await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-qualification.png'), fullPage: true }).catch(() => undefined);
+});
+
 test('« Encadrer toutes les zones » numérote les zones', async () => {
   await panneau.getByRole('button', { name: 'Encadrer toutes les zones' }).click();
   await panneau.getByText(/élément\(s\) encadré\(s\)/).waitFor();

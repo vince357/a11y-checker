@@ -1,0 +1,127 @@
+import type { ResultatCritere, Statut, ZoneManuelle } from '../types.js';
+
+/** Nature d'une image, telle que l'auditeur la qualifie. */
+export type Nature = 'decorative' | 'information' | '';
+/** Verdict de l'auditeur ; '' = pas encore tranché. */
+export type Verdict = 'C' | 'NC' | 'NA' | '';
+
+export interface QualificationZone {
+  nature: Nature;
+  verdict: Verdict;
+  note: string;
+}
+export interface QualificationCritere {
+  statut: Verdict;
+  note: string;
+}
+
+/** Qualification d'une page, mémorisée par URL. */
+export interface QualificationPage {
+  url: string;
+  titre: string;
+  maj: string;
+  criteres: Record<string, QualificationCritere>;
+  zones: Record<string, QualificationZone>;
+}
+
+export const LIBELLES_STATUT: Record<Statut, string> = {
+  NC: 'Non conforme',
+  AV: 'À vérifier',
+  C: 'Conforme',
+  NA: 'Non applicable',
+};
+export const LIBELLES_NATURE: Record<Exclude<Nature, ''>, string> = {
+  decorative: 'Décorative',
+  information: 'Porteuse d’information',
+};
+
+export const TYPES_IMAGE: ZoneManuelle['type'][] = ['image', 'svg', 'image-fond'];
+
+export function pageVide(url: string, titre: string): QualificationPage {
+  return { url, titre, maj: new Date().toISOString(), criteres: {}, zones: {} };
+}
+
+/** URL sans ancre : deux ancres de la même page partagent la même qualification. */
+export function cleDePage(url: string): string {
+  return `page:${url.split('#')[0]}`;
+}
+
+/** Hachage court et stable (FNV-1a), pour identifier une zone d'une analyse à l'autre. */
+function hacher(texte: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texte.length; i++) {
+    h ^= texte.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/**
+ * Identifiant d'une zone, indépendant de l'ordre dans la page : son type et son code HTML
+ * (ou ses détails pour les zones sans élément). Deux zones identiques sont numérotées.
+ */
+export function clesDesZones(zones: ZoneManuelle[]): string[] {
+  const vus = new Map<string, number>();
+  return zones.map((z) => {
+    const base = `${z.type}:${hacher(z.element?.html ?? JSON.stringify(z.details))}`;
+    const n = (vus.get(base) ?? 0) + 1;
+    vus.set(base, n);
+    return n === 1 ? base : `${base}:${n}`;
+  });
+}
+
+const echapper = (v: string) => (/[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** CSV au format attendu par Excel en français : séparateur « ; », BOM UTF-8, fins de ligne CRLF. */
+export function versCsv(lignes: string[][]): string {
+  return '﻿' + lignes.map((l) => l.map(echapper).join(';')).join('\r\n') + '\r\n';
+}
+
+const LIBELLES_VERDICT: Record<Verdict, string> = { C: 'Conforme', NC: 'Non conforme', NA: 'Non applicable', '': '' };
+
+/** Statut final d'un critère : la décision de l'auditeur prime sur le résultat automatique. */
+export function statutFinal(c: ResultatCritere, q: QualificationPage): Statut {
+  return q.criteres[c.id]?.statut || c.statut;
+}
+
+/** Une ligne par critère : pour reporter dans la grille d'audit. */
+export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage): string {
+  const cles = clesDesZones(zones);
+  const entete = [
+    'URL', 'Titre de la page', 'Date', 'Critère', 'Thème', 'Intitulé',
+    'Statut automatique', 'Décision auditeur', 'Statut final',
+    'Anomalies automatiques', 'Zones à examiner', 'Zones non conformes', 'Zones non qualifiées', 'Notes',
+  ];
+  const lignes = criteres.map((c) => {
+    const lesZones = zones.map((z, i) => ({ z, q: q.zones[cles[i]] })).filter(({ z }) => z.criteres.includes(c.id));
+    const anomalies = c.constats.filter((k) => k.statut === 'NC').reduce((n, k) => n + Math.max(1, k.elements.length), 0);
+    const notes = [
+      q.criteres[c.id]?.note,
+      ...lesZones.filter(({ q }) => q?.note).map(({ z, q }) => `[${z.type}] ${q!.note}`),
+    ].filter(Boolean);
+    return [
+      q.url, q.titre, q.maj.slice(0, 10), c.id, c.theme, c.titre,
+      LIBELLES_STATUT[c.statut], LIBELLES_VERDICT[q.criteres[c.id]?.statut ?? ''], LIBELLES_STATUT[statutFinal(c, q)],
+      String(anomalies), String(lesZones.length),
+      String(lesZones.filter(({ q }) => q?.verdict === 'NC').length),
+      String(lesZones.filter(({ q }) => !q?.verdict).length),
+      notes.join(' | '),
+    ];
+  });
+  return versCsv([entete, ...lignes]);
+}
+
+/** Une ligne par zone examinée à la main. */
+export function csvZones(zones: ZoneManuelle[], q: QualificationPage): string {
+  const cles = clesDesZones(zones);
+  const entete = ['URL', 'Zone', 'Type', 'Critères', 'Code', 'Nature', 'Verdict', 'Note'];
+  const lignes = zones.map((z, i) => {
+    const qz = q.zones[cles[i]];
+    return [
+      q.url, String(i + 1), z.type, z.criteres.join(', '),
+      z.element?.html ?? Object.entries(z.details).map(([k, v]) => `${k} : ${v}`).join(' / '),
+      qz?.nature ? LIBELLES_NATURE[qz.nature] : '', LIBELLES_VERDICT[qz?.verdict ?? ''], qz?.note ?? '',
+    ];
+  });
+  return versCsv([entete, ...lignes]);
+}

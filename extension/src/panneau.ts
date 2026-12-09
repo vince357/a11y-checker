@@ -4,6 +4,10 @@ import { codeLisible } from '../../src/coeur/affichage.js';
 import { construireReferentiel, type FichierCorrespondance, type FichierReferentiel } from '../../src/coeur/referentiel.js';
 import type { Constat, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
 import type { Requete, Reponse } from './messages.js';
+import {
+  cleDePage, clesDesZones, csvCriteres, csvZones, pageVide, statutFinal, TYPES_IMAGE,
+  type QualificationPage, type Nature, type Verdict,
+} from '../../src/coeur/qualification.js';
 
 interface PaquetReferentiels {
   defaut: string;
@@ -31,6 +35,26 @@ const badge = (s: Statut) => h('span', { class: `statut statut-${s}` }, LIBELLES
 
 let referentiel: Referentiel;
 let ongletId: number;
+
+/** Dernière analyse affichée et qualification de l'auditeur pour cette page. */
+let analyse: { criteres: ResultatCritere[]; zones: ZoneManuelle[]; cles: string[] } | undefined;
+let qualif: QualificationPage;
+
+async function chargerQualification(url: string, titre: string): Promise<QualificationPage> {
+  const cle = cleDePage(url);
+  const stock = (await chrome.storage.local.get(cle))[cle] as QualificationPage | undefined;
+  return stock ? { ...stock, titre } : pageVide(url.split('#')[0], titre);
+}
+
+let minuterie: ReturnType<typeof setTimeout> | undefined;
+/** Enregistre la qualification (immédiatement, ou après une courte pause pendant la saisie d'une note). */
+function enregistrer(differe = false) {
+  qualif.maj = new Date().toISOString();
+  clearTimeout(minuterie);
+  const ecrire = () => chrome.storage.local.set({ [cleDePage(qualif.url)]: qualif }).then(() => majAvancement());
+  if (differe) minuterie = setTimeout(ecrire, 400);
+  else void ecrire();
+}
 
 async function chargerReferentiel(): Promise<Referentiel> {
   const paquet = (await (await fetch(chrome.runtime.getURL('referentiels.json'))).json()) as PaquetReferentiels;
@@ -76,6 +100,8 @@ async function analyser() {
     const { constats, zones } = r.maison;
     const tous = [...constats, ...traduireAxe(r.axe, referentiel)];
     const criteres = agreger(referentiel, tous, zones);
+    qualif = await chargerQualification(r.url, r.titre);
+    analyse = { criteres, zones, cles: clesDesZones(zones) };
     afficher(r.titre, r.url, criteres, zones);
     const nc = criteres.filter((c) => c.statut === 'NC').length;
     etat(`Analyse terminée : ${nc} critère(s) non conforme(s), ${zones.length} zone(s) à examiner.`);
@@ -130,6 +156,125 @@ function lienExterne(url: string, texte: string): HTMLAnchorElement {
   return a;
 }
 
+let compteurChamps = 0;
+
+/** Groupe de boutons radio accessible (fieldset + legend). */
+function groupeRadio<V extends string>(
+  legende: string,
+  options: [V, string][],
+  valeur: V,
+  surChangement: (v: V) => void,
+): HTMLFieldSetElement {
+  const nom = `champ-${++compteurChamps}`;
+  const fs = h('fieldset', { class: 'radios' }, h('legend', {}, legende));
+  for (const [v, libelle] of options) {
+    const id = `${nom}-${v || 'vide'}`;
+    const input = h('input', { type: 'radio', name: nom, id, value: v });
+    input.checked = v === valeur;
+    input.addEventListener('change', () => input.checked && surChangement(v));
+    fs.append(h('span', {}, input, h('label', { for: id }, libelle)));
+  }
+  return fs;
+}
+
+function champNote(valeur: string, libelle: string, surSaisie: (v: string) => void): HTMLElement {
+  const id = `champ-${++compteurChamps}`;
+  const zone = h('textarea', { id, rows: '2' });
+  zone.value = valeur;
+  zone.addEventListener('input', () => surSaisie(zone.value));
+  return h('div', { class: 'note' }, h('label', { for: id }, libelle), zone);
+}
+
+const OPTIONS_VERDICT: [Verdict, string][] = [['', 'Non tranché'], ['C', 'Conforme'], ['NC', 'Non conforme'], ['NA', 'Non applicable']];
+
+function blocDecisionCritere(c: ResultatCritere, resume: HTMLElement): HTMLElement {
+  const q = (qualif.criteres[c.id] ??= { statut: '', note: '' });
+  const maj = () => {
+    const final = statutFinal(c, qualif);
+    resume.querySelector('.statut')?.replaceWith(badge(final));
+    resume.querySelector('.auto')?.remove();
+    if (q.statut && q.statut !== c.statut) resume.append(h('span', { class: 'auto' }, ` (auto : ${LIBELLES[c.statut]})`));
+    (resume.closest('li') as HTMLElement).dataset.statut = final;
+    majSynthese();
+  };
+  maj();
+  return h(
+    'div',
+    { class: 'decision' },
+    groupeRadio(`Votre décision pour le critère ${c.id}`, OPTIONS_VERDICT, q.statut, (v) => {
+      q.statut = v;
+      maj();
+      enregistrer();
+    }),
+    champNote(q.note, `Note sur le critère ${c.id}`, (v) => {
+      q.note = v;
+      enregistrer(true);
+    }),
+  );
+}
+
+function blocQualificationZone(z: ZoneManuelle, i: number, li: HTMLElement): HTMLElement {
+  const cle = analyse!.cles[i];
+  const q = (qualif.zones[cle] ??= { nature: '', verdict: '', note: '' });
+  const maj = () => (li.dataset.qualifiee = q.verdict ? 'oui' : 'non');
+  maj();
+  const bloc = h('div', { class: 'decision' });
+  if (TYPES_IMAGE.includes(z.type)) {
+    const natures: [Nature, string][] = [['', 'Non qualifiée'], ['decorative', 'Décorative'], ['information', 'Porteuse d’information']];
+    bloc.append(
+      groupeRadio(`Nature de l’image, zone ${i + 1}`, natures, q.nature, (v) => {
+        q.nature = v;
+        enregistrer();
+      }),
+    );
+  }
+  bloc.append(
+    groupeRadio(`Verdict, zone ${i + 1}`, OPTIONS_VERDICT.slice(0, 3), q.verdict, (v) => {
+      q.verdict = v;
+      maj();
+      enregistrer();
+    }),
+    champNote(q.note, `Note sur la zone ${i + 1}`, (v) => {
+      q.note = v;
+      enregistrer(true);
+    }),
+  );
+  return bloc;
+}
+
+function majSynthese() {
+  if (!analyse) return;
+  const finals = analyse.criteres.map((c) => statutFinal(c, qualif));
+  $('synthese').replaceChildren(
+    ...(['NC', 'AV', 'C', 'NA'] as Statut[]).map((s) => h('li', {}, badge(s), ` ${finals.filter((f) => f === s).length}`)),
+  );
+  filtrer();
+}
+
+function majAvancement() {
+  if (!analyse) return;
+  const faites = analyse.cles.filter((k) => qualif.zones[k]?.verdict).length;
+  $('avancement').textContent = `${faites} zone(s) qualifiée(s) sur ${analyse.zones.length} · enregistré automatiquement`;
+}
+
+function telecharger(nom: string, contenu: string) {
+  const url = URL.createObjectURL(new Blob([contenu], { type: 'text/csv;charset=utf-8' }));
+  const a = h('a', { href: url, download: nom });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+function nomFichier(suffixe: string): string {
+  let hote = 'page';
+  try {
+    const u = new URL(qualif.url);
+    hote = `${u.hostname || 'fichier'}${u.pathname}`.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 60);
+  } catch { /* URL inattendue : nom générique */ }
+  return `rgaa-${hote}-${suffixe}-${new Date().toISOString().slice(0, 10)}.csv`;
+}
+
 function blocConstat(c: Constat): HTMLElement {
   const bloc = h(
     'div',
@@ -158,6 +303,8 @@ function blocCritere(c: ResultatCritere): HTMLElement {
     c.zones ? ` (${c.zones} zone(s))` : '',
   );
   const details = h('details', {}, resume);
+  const li = h('li', { 'data-statut': c.statut }, details);
+  details.append(blocDecisionCritere(c, resume));
   details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
   const elements = anomalies.flatMap((k) => k.elements.map((e) => ({ selecteur: e.selecteur, libelle: `${c.id} ${k.message}`, type: k.statut })));
   if (elements.length > 1) {
@@ -167,14 +314,14 @@ function blocCritere(c: ResultatCritere): HTMLElement {
   }
   anomalies.forEach((k) => details.append(blocConstat(k)));
   if (!anomalies.length) details.append(h('p', {}, c.zones ? 'Voir les zones à examiner ci-dessous.' : 'Aucune anomalie détectée automatiquement.'));
-  return h('li', { 'data-statut': c.statut }, details);
+  return li;
 }
 
 function blocZone(z: ZoneManuelle, i: number): HTMLElement {
   const libelle = `Zone ${i + 1} · ${z.criteres.join(', ')}`;
   const dl = h('dl');
   for (const [k, v] of Object.entries(z.details)) dl.append(h('dt', {}, k), h('dd', {}, k === 'plan' ? h('pre', {}, v) : v));
-  return h(
+  const li = h(
     'li',
     {},
     h('strong', {}, `${z.type} · critère(s) ${z.criteres.join(', ')}`),
@@ -182,21 +329,20 @@ function blocZone(z: ZoneManuelle, i: number): HTMLElement {
     z.element ? ligneElement(z.element, libelle, 'zone', i + 1) : null,
     dl,
   );
+  li.append(blocQualificationZone(z, i, li));
+  return li;
 }
 
 function afficher(titre: string, url: string, criteres: ResultatCritere[], zones: ZoneManuelle[]) {
   $('resultats').hidden = false;
   $('page').textContent = `${titre} — ${url}`;
-  const synthese = $('synthese');
-  synthese.replaceChildren(
-    ...(['NC', 'AV', 'C', 'NA'] as Statut[]).map((s) => h('li', {}, badge(s), ` ${criteres.filter((c) => c.statut === s).length}`)),
-  );
   $('criteres').replaceChildren(...[...criteres].sort((a, b) => RANG[a.statut] - RANG[b.statut]).map(blocCritere));
   $('zones').replaceChildren(...zones.map(blocZone));
   $('nb-zones').textContent = `(${zones.length})`;
   const avecElement = zones.flatMap((z, i) => (z.element ? [{ selecteur: z.element.selecteur, libelle: `Zone ${i + 1}`, type: 'zone' }] : []));
   $('tout-zones').onclick = () => toutMontrer(avecElement);
-  filtrer();
+  majSynthese();
+  majAvancement();
 }
 
 function filtrer() {
@@ -211,6 +357,27 @@ async function demarrer() {
   $('version').textContent = referentiel.version;
   $('analyser').addEventListener('click', analyser);
   $('voir-c').addEventListener('change', filtrer);
+  $('export-criteres').addEventListener('click', () => {
+    if (analyse) telecharger(nomFichier('criteres'), csvCriteres(analyse.criteres, analyse.zones, qualif));
+  });
+  $('export-zones').addEventListener('click', () => {
+    if (analyse) telecharger(nomFichier('zones'), csvZones(analyse.zones, qualif));
+  });
+  const oublier = $<HTMLButtonElement>('oublier');
+  oublier.addEventListener('click', async () => {
+    if (!analyse) return;
+    if (oublier.dataset.confirmer !== 'oui') {
+      oublier.dataset.confirmer = 'oui';
+      oublier.textContent = 'Confirmer : effacer ma qualification de cette page';
+      return;
+    }
+    delete oublier.dataset.confirmer;
+    oublier.textContent = 'Effacer ma qualification de cette page';
+    await chrome.storage.local.remove(cleDePage(qualif.url));
+    qualif = pageVide(qualif.url, qualif.titre);
+    afficher(qualif.titre, qualif.url, analyse.criteres, analyse.zones);
+    etat('Qualification effacée pour cette page.');
+  });
   $('effacer').addEventListener('click', async () => {
     await envoyer({ type: 'effacer', tabId: ongletId }).catch(() => undefined);
     $('effacer').hidden = true;

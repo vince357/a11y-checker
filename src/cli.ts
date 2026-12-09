@@ -8,6 +8,8 @@ import { auditerPage } from './audit.js';
 import { rapportHtml } from './report/html.js';
 import type { ResultatAudit, ResultatPage } from './types.js';
 
+const VERSION = (JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+
 const AIDE = `Usage : npm run audit -- [options] <url|fichier.html> [...]
 
 Options :
@@ -62,7 +64,7 @@ async function main() {
     await navigateur.close();
   }
 
-  const audit: ResultatAudit = { outil: 'a11y-checker 0.2.0', referentiel: ref.version, date: new Date().toISOString(), pages };
+  const audit: ResultatAudit = { outil: `a11y-checker ${VERSION}`, referentiel: ref.version, date: new Date().toISOString(), pages };
   await mkdir(values.sortie!, { recursive: true });
   const base = path.join(values.sortie!, `pre-audit-${audit.date.replace(/[:.]/g, '-')}`);
   await writeFile(`${base}.json`, JSON.stringify(audit, null, 2));

@@ -1,59 +1,59 @@
 # a11y-checker
 
-Outil personnel de **pré-audit RGAA**, qui tourne entièrement en local sur macOS.
-Il fait une première passe sur une page (ou un échantillon de pages) et produit un rapport HTML :
+Extension **Chrome et Firefox** de **pré-audit RGAA** (version 4.1.2) : elle analyse la page ouverte,
+signale les critères qu'un automate peut trancher et repère les **zones à vérifier à la main**
+(images décoratives ou porteuses d'information, SVG, images de fond sous du texte, titre de page,
+plan des titres). Pour chaque anomalie, un bouton **Montrer** fait défiler la page jusqu'à l'élément
+et l'encadre.
 
-- les critères **binaires** tranchés automatiquement (conforme / non conforme) ;
-- les **zones à examiner à la main**, avec une capture de chaque élément (images à qualifier
-  décoratives ou porteuses d'information, SVG, images de fond sous du texte, titre de page, plan des titres).
+- Tout se passe dans votre navigateur : **aucune donnée n'est envoyée nulle part**.
+- Fonctionne aussi sur les pages où vous êtes connecté, les maquettes locales et les applications JavaScript.
+- Qualification sur place (décorative / porteuse d'information, verdict, note) et **export CSV**
+  pour votre grille d'audit.
 
 > Ce n'est pas un audit : tout ce qu'un automate ne peut pas prouver est classé « à vérifier ».
+> L'outil est fait pour accélérer le travail d'un auditeur, pas pour le remplacer.
 
-## Installation (une fois)
+## Installer
 
-Prérequis : Node.js 20 ou plus récent (`brew install node`).
+Téléchargez les fichiers de la dernière version dans les
+[**Releases**](https://github.com/vince357/a11y-checker/releases/latest).
 
-```sh
-npm install          # installe aussi Chromium pour Playwright (~150 Mo)
-```
+### Firefox (fichier `.xpi`)
 
-## Utilisation
+Ouvrez le fichier `a11y-checker-firefox-X.Y.Z.xpi` avec Firefox (ou glissez-le dans une fenêtre
+Firefox), puis acceptez l'installation. Ensuite, dans `about:addons` → a11y-checker → **Permissions**,
+autorisez l'accès à tous les sites : Firefox ne l'accorde pas d'office, et l'analyse en a besoin.
 
-```sh
-# une page en ligne
-npm run audit -- https://exemple.fr
+Si la release indique que le fichier n'est pas signé, chargez-le comme module temporaire :
+`about:debugging#/runtime/this-firefox` → **Charger un module complémentaire temporaire**.
 
-# un fichier HTML local
-npm run audit -- ~/Sites/maquette/index.html
+### Chrome, Edge, Brave… (fichier `.zip`)
 
-# un échantillon de pages (une URL ou un chemin par ligne, # pour commenter)
-npm run audit -- --liste echantillon.txt
+L'extension n'est pas (encore) sur le Chrome Web Store, et Chrome n'installe pas d'extension
+hors de sa boutique d'un simple clic. Il faut donc :
 
-# puis ouvrir le rapport
-open rapports/pre-audit-*.html
-```
+1. décompresser `a11y-checker-chrome-X.Y.Z.zip` dans un dossier que vous garderez ;
+2. ouvrir `chrome://extensions` et activer le **Mode développeur** (en haut à droite) ;
+3. cliquer sur **Charger l'extension non empaquetée** et choisir ce dossier ;
+4. épingler l'extension (icône puzzle).
 
-Options : `--rgaa <version>`, `--sortie <dossier>`, `--sans-captures`. Les pages analysées ne quittent
-jamais la machine : axe-core est injecté depuis `node_modules`, sans appel réseau.
+Pour analyser des fichiers locaux (`file://`), activez « Autoriser l'accès aux URL de fichier »
+dans les détails de l'extension.
 
-## Extension Chrome et Firefox (analyse dans ton navigateur)
+## Utiliser
 
-L'extension analyse l'onglet ouvert et, pour chaque anomalie ou zone à examiner, un bouton
-**Montrer** fait défiler la page jusqu'à l'élément, l'encadre et lui donne le focus.
-Elle fonctionne aussi sur les pages où tu es connecté. Rien ne sort de la machine.
-
-```sh
-npm run extension    # construit extension-dist/chrome et extension-dist/firefox
-```
-
-**Deux façons d'ouvrir le panneau**, dans les deux navigateurs :
+**Deux façons d'ouvrir le panneau** :
 
 - **Panneau latéral** : clic sur l'icône de l'extension. Il se place à gauche ou à droite selon le réglage
   du navigateur (Chrome : Paramètres → Apparence → Position du panneau latéral ;
   Firefox : clic droit dans la barre latérale → « Déplacer la barre latérale »).
-- **Onglet « RGAA » des outils de développement** (⌥⌘I) : il suit l'ancrage des outils de développement,
-  **à gauche, à droite, en bas** ou dans une fenêtre séparée (menu ⋮ des outils de développement).
-  Il ajoute un bouton **Inspecter** qui ouvre l'élément dans l'inspecteur.
+- **Onglet « RGAA » des outils de développement** (F12, ou ⌥⌘I sur Mac) : il suit l'ancrage des outils
+  de développement, **à gauche, à droite, en bas** ou dans une fenêtre séparée. Il ajoute un bouton
+  **Inspecter** qui ouvre l'élément dans l'inspecteur.
+
+Cliquez sur **Analyser cet onglet**. Les critères non conformes apparaissent en premier ; chaque
+anomalie et chaque zone a un bouton **Montrer**.
 
 ### Qualifier sur place et exporter
 
@@ -68,7 +68,20 @@ Deux exports CSV (séparateur « ; », UTF-8, ouverts directement par Excel, imp
   non conformes ou non qualifiées, notes ;
 - **zones** : une ligne par zone, avec son code, la nature, le verdict et la note.
 
-### Installer dans Chrome (une fois)
+## Développer
+
+Le code est en TypeScript ; l'analyse repose sur [axe-core](https://github.com/dequelabs/axe-core)
+et sur des contrôles écrits pour coller au texte du RGAA. Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### Charger l'extension depuis le code source
+
+```sh
+npm install
+npm run extension    # construit extension-dist/chrome et extension-dist/firefox
+npm run paquets      # produit les fichiers à distribuer dans paquets/
+```
+
+#### Chrome
 
 1. `chrome://extensions`, activer le **Mode développeur** ;
 2. **Charger l'extension non empaquetée**, choisir `extension-dist/chrome` ;
@@ -76,22 +89,44 @@ Deux exports CSV (séparateur « ; », UTF-8, ouverts directement par Excel, imp
 
 Pour les fichiers locaux (`file://`) : « Autoriser l'accès aux URL de fichier » dans les détails de l'extension.
 
-### Installer dans Firefox
+#### Firefox
 
 1. `about:debugging#/runtime/this-firefox` → **Charger un module complémentaire temporaire** →
    choisir `extension-dist/firefox/manifest.json` ;
 2. dans `about:addons` → a11y-checker → **Permissions**, autoriser l'accès à tous les sites
    (Firefox ne l'accorde pas d'office aux extensions MV3).
 
-Un module temporaire disparaît au redémarrage de Firefox. Pour l'installer durablement en restant privé :
+Un module temporaire disparaît au redémarrage de Firefox. Pour l'installer durablement sans le publier :
 Firefox Developer Edition avec `xpinstall.signatures.required` à `false`, ou signature « non listée »
 (jamais publiée) via `npx web-ext sign`.
 
-### Après une mise à jour du code
+#### Après une mise à jour du code
 
 `npm run extension`, puis ↻ dans `chrome://extensions` ou « Recharger » dans `about:debugging`.
 
-## Tests
+### Ligne de commande
+
+Pour un rapport HTML d'archive, avec une capture de chaque élément signalé. Prérequis : Node.js 20 ou plus récent.
+
+```sh
+npm install          # installe aussi Chromium pour Playwright (~150 Mo)
+
+# une page en ligne
+npm run audit -- https://exemple.fr
+
+# un fichier HTML local
+npm run audit -- ./maquette/index.html
+
+# un échantillon de pages (une URL ou un chemin par ligne, # pour commenter)
+npm run audit -- --liste echantillon.txt
+
+# le rapport est écrit dans rapports/
+```
+
+Options : `--rgaa <version>`, `--sortie <dossier>`, `--sans-captures`. Les pages analysées ne quittent
+jamais la machine : axe-core est injecté depuis `node_modules`, sans appel réseau.
+
+### Tests
 
 ```sh
 npm test
@@ -101,6 +136,13 @@ La page `test/fixtures/page-exemple.html` contient des anomalies connues et sert
 Les tests construisent l'extension et pilotent la version Chrome dans Chromium (analyse, « Montrer », liens).
 `npx web-ext lint -s extension-dist/firefox` vérifie la version Firefox.
 
-## Architecture
+### Publier une version
 
-Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Voir [docs/PUBLIER.md](docs/PUBLIER.md).
+
+## Licence
+
+[0BSD](LICENSE) : faites-en ce que vous voulez, sans obligation ni garantie.
+Les extensions embarquent axe-core, sous licence MPL-2.0 : voir [COMPOSANTS-TIERS.md](COMPOSANTS-TIERS.md).
+
+Ce projet n'est ni affilié à la DINUM, qui publie le RGAA, ni validé par elle.

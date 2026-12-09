@@ -1,8 +1,8 @@
 {
   "name": "a11y-checker",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Outil personnel de pré-audit RGAA, hors ligne",
+  "description": "Pré-audit RGAA d'une page web, hors ligne : extension Chrome et Firefox, et ligne de commande",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -16,7 +16,9 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p extension/tsconfig.json",
     "test": "npm run -s extension && node --import tsx --test test/*.test.ts",
-    "postinstall": "playwright install chromium"
+    "postinstall": "playwright install chromium",
+    "paquets": "tsx scripts/empaqueter.ts",
+    "lint:firefox": "web-ext lint -s extension-dist/firefox --warnings-as-errors=false"
   },
   "dependencies": {
     "axe-core": "^4.11.0",
@@ -29,5 +31,10 @@
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "web-ext": "^10.9.0"
+  },
+  "license": "0BSD",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vince357/a11y-checker.git"
   }
 }

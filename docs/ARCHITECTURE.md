@@ -2,8 +2,9 @@
 
 ## Principes
 
-1. **Hors ligne et privé.** Tout s'exécute sur l'iMac : Chromium headless piloté par Playwright,
-   axe-core chargé depuis le disque. Aucune donnée ne sort de la machine.
+1. **Hors ligne.** Tout s'exécute sur la machine de l'auditeur : dans son navigateur pour l'extension,
+   dans un Chromium headless piloté par Playwright pour la ligne de commande. axe-core est embarqué ;
+   aucune donnée ne sort de la machine.
 2. **DOM rendu, pas HTML brut.** Les pages sont chargées dans un vrai navigateur, qui exécute le
    JavaScript (React, Vue…). C'est ce qui permet les captures d'éléments.
 3. **Le référentiel est une donnée, pas du code.** Chaque version du RGAA vit dans son dossier

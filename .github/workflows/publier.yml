@@ -1,0 +1,58 @@
+# Publie une version : pousser une étiquette vX.Y.Z (identique à la version de package.json).
+# Produit une « release » GitHub avec l'extension Chrome (.zip) et l'extension Firefox (.xpi).
+# Si les secrets AMO_JWT_ISSUER et AMO_JWT_SECRET existent, le .xpi est signé par Mozilla
+# (canal « unlisted » : rien n'est publié sur addons.mozilla.org) et s'installe dans Firefox.
+name: Publier
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+
+      - name: Vérifier que l'étiquette correspond à package.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "Étiquette $GITHUB_REF_NAME ≠ version v$VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - run: npm test
+      - run: npm run paquets
+
+      - name: Signer l'extension Firefox (si les clés Mozilla sont configurées)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        if: ${{ env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != '' }}
+        run: |
+          npx web-ext sign --channel=unlisted \
+            --source-dir extension-dist/firefox --artifacts-dir signe \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+          mv signe/*.xpi "paquets/a11y-checker-firefox-$VERSION.xpi"
+          echo "SIGNE=oui" >> "$GITHUB_ENV"
+
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$SIGNE" = "oui" ]; then
+            NOTE_FF="L'extension Firefox est signée par Mozilla : ouvrez le fichier .xpi avec Firefox pour l'installer."
+          else
+            NOTE_FF="L'extension Firefox n'est pas signée : chargez-la comme module temporaire (voir le README)."
+          fi
+          gh release create "$GITHUB_REF_NAME" paquets/* \
+            --title "a11y-checker $VERSION" \
+            --notes "Extensions de pré-audit RGAA. Installation : voir le README. $NOTE_FF"

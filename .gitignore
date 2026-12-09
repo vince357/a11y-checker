@@ -4,3 +4,4 @@ rapports/
 *.log
 .DS_Store
 extension-dist/
+paquets/

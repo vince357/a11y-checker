@@ -23,7 +23,8 @@ before(async () => {
   }).listen(0);
   const port = (serveur.address() as { port: number }).port;
   contexte = await chromium.launchPersistentContext('', {
-    executablePath: process.env.A11Y_CHROME_PATH || undefined,
+    // Le Chromium de Playwright (canal « chromium ») accepte les extensions en mode headless.
+    ...(process.env.A11Y_CHROME_PATH ? { executablePath: process.env.A11Y_CHROME_PATH } : { channel: 'chromium' }),
     headless: true,
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
   });

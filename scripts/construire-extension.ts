@@ -10,7 +10,9 @@ import { cheminAxe, scriptLocaleFr } from '../src/engines/axe.js';
 
 const racine = fileURLToPath(new URL('..', import.meta.url));
 const ext = path.join(racine, 'extension');
-const base = JSON.parse(await readFile(path.join(ext, 'manifest.json'), 'utf8'));
+const paquet = JSON.parse(await readFile(path.join(racine, 'package.json'), 'utf8'));
+// La version de l'extension est celle de package.json (une seule source de vérité).
+const base = { ...JSON.parse(await readFile(path.join(ext, 'manifest.json'), 'utf8')), version: paquet.version };
 
 const NAVIGATEURS = {
   chrome: {
@@ -29,7 +31,7 @@ const NAVIGATEURS = {
       default_icon: 'icones/icone-32.png',
       open_at_install: false,
     },
-    browser_specific_settings: { gecko: { id: 'a11y-checker@vince357.local', strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } } },
+    browser_specific_settings: { gecko: { id: 'a11y-checker@vince357.github.io', strict_min_version: '140.0', data_collection_permissions: { required: ['none'] } } },
   },
 };
 
@@ -64,5 +66,12 @@ for (const [nom, manifeste] of Object.entries(NAVIGATEURS)) {
   await writeFile(path.join(sortie, 'page/axe-fr.js'), axeFr);
   for (const f of ['controles-maison.js', 'surligneur.js']) await cp(path.join(racine, 'scripts-page', f), path.join(sortie, 'page', f));
   await writeFile(path.join(sortie, 'referentiels.json'), referentiels);
+  // Licences : la nôtre et celles d'axe-core (MPL-2.0), livrées avec l'extension.
+  await mkdir(path.join(sortie, 'licences'), { recursive: true });
+  await cp(path.join(racine, 'LICENSE'), path.join(sortie, 'licences', 'a11y-checker-0BSD.txt'));
+  await cp(path.join(racine, 'COMPOSANTS-TIERS.md'), path.join(sortie, 'licences', 'COMPOSANTS-TIERS.md'));
+  const dossierAxe = path.dirname(cheminAxe());
+  await cp(path.join(dossierAxe, 'LICENSE'), path.join(sortie, 'licences', 'axe-core-MPL-2.0.txt'));
+  await cp(path.join(dossierAxe, 'LICENSE-3RD-PARTY.txt'), path.join(sortie, 'licences', 'axe-core-composants-tiers.txt'));
   console.log(`Extension ${nom} : ${sortie}`);
 }

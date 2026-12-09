@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pré-audit RGAA</title>
+<link rel="stylesheet" href="panneau.css">
+</head>
+<body>
+<header>
+  <h1>Pré-audit RGAA <span id="version"></span></h1>
+  <div class="actions">
+    <button type="button" id="analyser">Analyser cet onglet</button>
+    <button type="button" id="effacer" class="secondaire" hidden>Effacer les cadres</button>
+  </div>
+  <p id="etat" role="status" aria-live="polite"></p>
+</header>
+<main id="resultats" hidden>
+  <p id="page" class="page"></p>
+  <ul id="synthese" class="synthese" aria-label="Synthèse"></ul>
+  <div class="filtres" role="group" aria-label="Afficher">
+    <label><input type="checkbox" id="voir-c"> Critères conformes et non applicables</label>
+  </div>
+  <section aria-labelledby="titre-criteres">
+    <h2 id="titre-criteres">Critères</h2>
+    <ul id="criteres" class="liste"></ul>
+  </section>
+  <section aria-labelledby="titre-zones">
+    <h2 id="titre-zones">Zones à examiner <span id="nb-zones"></span></h2>
+    <button type="button" id="tout-zones" class="secondaire">Encadrer toutes les zones</button>
+    <ol id="zones" class="liste"></ol>
+  </section>
+  <p class="avertissement">Première passe automatique : elle ne remplace pas un audit.</p>
+</main>
+<script src="panneau.js"></script>
+</body>
+</html>

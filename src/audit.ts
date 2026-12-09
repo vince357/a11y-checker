@@ -2,7 +2,7 @@ import type { Browser } from 'playwright';
 import { capturerElement, chargerPage } from './navigateur.js';
 import { lancerAxe } from './engines/axe.js';
 import { lancerControlesMaison } from './checks/maison.js';
-import { agreger } from './agregation.js';
+import { agreger } from './coeur/agregation.js';
 import type { Referentiel, ResultatPage } from './types.js';
 
 export interface OptionsAudit {

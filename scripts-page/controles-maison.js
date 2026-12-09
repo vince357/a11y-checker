@@ -5,6 +5,8 @@
   const constats = [];
   const zones = [];
   let compteur = 0;
+  // Repartir de zéro à chaque analyse (l'extension peut relancer l'analyse sur la même page).
+  for (const el of Array.from(document.querySelectorAll('[data-a11yc]'))) el.removeAttribute('data-a11yc');
 
   const marquer = (el) => {
     let id = el.getAttribute('data-a11yc');

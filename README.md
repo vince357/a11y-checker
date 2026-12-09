@@ -36,6 +36,48 @@ open rapports/pre-audit-*.html
 Options : `--rgaa <version>`, `--sortie <dossier>`, `--sans-captures`. Les pages analysées ne quittent
 jamais la machine : axe-core est injecté depuis `node_modules`, sans appel réseau.
 
+## Extension Chrome et Firefox (analyse dans ton navigateur)
+
+L'extension analyse l'onglet ouvert et, pour chaque anomalie ou zone à examiner, un bouton
+**Montrer** fait défiler la page jusqu'à l'élément, l'encadre et lui donne le focus.
+Elle fonctionne aussi sur les pages où tu es connecté. Rien ne sort de la machine.
+
+```sh
+npm run extension    # construit extension-dist/chrome et extension-dist/firefox
+```
+
+**Deux façons d'ouvrir le panneau**, dans les deux navigateurs :
+
+- **Panneau latéral** : clic sur l'icône de l'extension. Il se place à gauche ou à droite selon le réglage
+  du navigateur (Chrome : Paramètres → Apparence → Position du panneau latéral ;
+  Firefox : clic droit dans la barre latérale → « Déplacer la barre latérale »).
+- **Onglet « RGAA » des outils de développement** (⌥⌘I) : il suit l'ancrage des outils de développement,
+  **à gauche, à droite, en bas** ou dans une fenêtre séparée (menu ⋮ des outils de développement).
+  Il ajoute un bouton **Inspecter** qui ouvre l'élément dans l'inspecteur.
+
+### Installer dans Chrome (une fois)
+
+1. `chrome://extensions`, activer le **Mode développeur** ;
+2. **Charger l'extension non empaquetée**, choisir `extension-dist/chrome` ;
+3. épingler l'extension (icône puzzle).
+
+Pour les fichiers locaux (`file://`) : « Autoriser l'accès aux URL de fichier » dans les détails de l'extension.
+
+### Installer dans Firefox
+
+1. `about:debugging#/runtime/this-firefox` → **Charger un module complémentaire temporaire** →
+   choisir `extension-dist/firefox/manifest.json` ;
+2. dans `about:addons` → a11y-checker → **Permissions**, autoriser l'accès à tous les sites
+   (Firefox ne l'accorde pas d'office aux extensions MV3).
+
+Un module temporaire disparaît au redémarrage de Firefox. Pour l'installer durablement en restant privé :
+Firefox Developer Edition avec `xpinstall.signatures.required` à `false`, ou signature « non listée »
+(jamais publiée) via `npx web-ext sign`.
+
+### Après une mise à jour du code
+
+`npm run extension`, puis ↻ dans `chrome://extensions` ou « Recharger » dans `about:debugging`.
+
 ## Tests
 
 ```sh
@@ -43,6 +85,8 @@ npm test
 ```
 
 La page `test/fixtures/page-exemple.html` contient des anomalies connues et sert de jeu de référence.
+Les tests construisent l'extension et pilotent la version Chrome dans Chromium (analyse, « Montrer », liens).
+`npx web-ext lint -s extension-dist/firefox` vérifie la version Firefox.
 
 ## Architecture
 

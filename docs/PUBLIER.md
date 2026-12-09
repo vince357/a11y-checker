@@ -16,13 +16,8 @@
 ## À chaque version
 
 1. Mettre à jour `version` dans `package.json` (ex. `0.5.0`) et pousser sur `main`.
-2. Créer et pousser l'étiquette correspondante :
-
-   ```sh
-   git tag v0.5.0
-   git push origin v0.5.0
-   ```
-
+2. Sur GitHub : onglet **Actions** → **Publier** → **Run workflow** (branche `main`).
+   Ou, en ligne de commande : `git tag v0.5.0 && git push origin v0.5.0`.
 3. L'action « Publier » lance les tests, construit les deux extensions, signe celle de Firefox,
    et crée la release avec les deux fichiers.
 

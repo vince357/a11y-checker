@@ -1,0 +1,32 @@
+{
+  "referentiel": "4.1.2",
+  "axeCore": "4.11",
+  "note": "Règle axe-core -> critères RGAA. Une violation axe rend le critère non conforme ; un résultat 'incomplete' le passe en à vérifier. Revoir cette table à chaque montée de version d'axe-core ou du RGAA.",
+  "regles": {
+    "image-alt": ["1.1"],
+    "input-image-alt": ["1.1"],
+    "area-alt": ["1.1"],
+    "svg-img-alt": ["1.1"],
+    "role-img-alt": ["1.1"],
+    "object-alt": ["1.1"],
+    "frame-title": ["2.1"],
+    "frame-title-unique": ["2.1"],
+    "color-contrast": ["3.2"],
+    "link-name": ["6.2"],
+    "html-has-lang": ["8.3"],
+    "html-lang-valid": ["8.4"],
+    "html-xml-lang-mismatch": ["8.4"],
+    "document-title": ["8.5"],
+    "empty-heading": ["9.1"],
+    "heading-order": ["9.1"],
+    "meta-viewport": ["10.4"],
+    "label": ["11.1"],
+    "select-name": ["11.1"],
+    "button-name": ["11.9"],
+    "input-button-name": ["11.9"]
+  },
+  "seulementAVerifier": {
+    "note": "Règles dont une violation ne suffit pas à conclure au sens du RGAA : elles passent en « à vérifier » au lieu de « non conforme ».",
+    "regles": ["heading-order"]
+  }
+}

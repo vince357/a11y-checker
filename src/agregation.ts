@@ -1,0 +1,23 @@
+import type { Constat, Referentiel, ResultatCritere, Statut, ZoneManuelle } from './types.js';
+import { lienCritere } from './referentiel.js';
+
+/**
+ * Calcule le statut de chaque critère à partir des constats et des zones manuelles.
+ *
+ * - une non-conformité suffit à rendre le critère NC ;
+ * - sinon, un doute (résultat incomplet ou zone à examiner) le passe en AV ;
+ * - un critère n'est déclaré C automatiquement que si sa couverture est « auto » ;
+ * - sans aucun élément concerné, il est NA (ou AV si la couverture est manuelle).
+ */
+export function agreger(ref: Referentiel, constats: Constat[], zones: ZoneManuelle[]): ResultatCritere[] {
+  return ref.criteres.map((critere) => {
+    const cs = constats.filter((c) => c.critere === critere.id);
+    const nbZones = zones.filter((z) => z.criteres.includes(critere.id)).length;
+    let statut: Statut;
+    if (cs.some((c) => c.statut === 'NC')) statut = 'NC';
+    else if (cs.some((c) => c.statut === 'AV') || nbZones > 0) statut = 'AV';
+    else if (cs.some((c) => c.statut === 'C')) statut = critere.couverture === 'auto' ? 'C' : 'AV';
+    else statut = 'NA';
+    return { ...critere, statut, lien: lienCritere(ref, critere), constats: cs, zones: nbZones };
+  });
+}

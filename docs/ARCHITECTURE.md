@@ -1,0 +1,96 @@
+# Architecture
+
+## Principes
+
+1. **Hors ligne et privé.** Tout s'exécute sur l'iMac : Chromium headless piloté par Playwright,
+   axe-core chargé depuis le disque. Aucune donnée ne sort de la machine.
+2. **DOM rendu, pas HTML brut.** Les pages sont chargées dans un vrai navigateur, qui exécute le
+   JavaScript (React, Vue…). C'est ce qui permet les captures d'éléments.
+3. **Le référentiel est une donnée, pas du code.** Chaque version du RGAA vit dans son dossier
+   `referentiels/rgaa-<version>/`. Passer au RGAA 5 revient à ajouter un dossier et une table de correspondance.
+4. **Pas de faux positifs.** Un critère n'est déclaré conforme automatiquement que si un test
+   automatique suffit à conclure (`couverture: "auto"`). Dans le doute : « à vérifier ».
+
+## Vue d'ensemble
+
+```
+cible (URL, fichier, liste)
+   │
+   ▼
+navigateur.ts ── Playwright + Chromium headless, attente du rendu JS
+   │
+   ├─► checks/maison.ts ─► scripts-page/controles-maison.js   contrôles RGAA maison
+   │                                                         + repérage des zones manuelles
+   ├─► engines/axe.ts ── axe-core (traduit en français) ─► correspondance-axe.json
+   │
+   ▼
+agregation.ts ── un statut par critère : NC > AV > C > NA
+   │
+   ▼
+report/html.ts ── rapport HTML autonome et accessible (+ export JSON)
+```
+
+## Modules
+
+| Fichier | Rôle |
+|---|---|
+| `src/cli.ts` | Ligne de commande, boucle sur l'échantillon, écrit les rapports |
+| `src/audit.ts` | Audit d'une page : moteurs, captures, agrégation |
+| `src/navigateur.ts` | Lancement de Chromium, chargement, captures d'éléments |
+| `src/referentiel.ts` | Chargement et validation d'une version du RGAA |
+| `src/engines/axe.ts` | Exécution d'axe-core et traduction en constats RGAA |
+| `src/checks/maison.ts` | Contrôles propres au RGAA (exécutés dans la page) |
+| `src/agregation.ts` | Règles de calcul du statut d'un critère |
+| `src/report/html.ts` | Rapport HTML |
+| `referentiels/` | Critères et correspondances, par version |
+
+## Deux moteurs complémentaires
+
+- **axe-core** couvre bien les cas génériques WCAG (noms accessibles, contrastes, ARIA). Une table
+  `correspondance-axe.json` relie chaque règle axe aux critères RGAA. Les règles dont une violation ne
+  suffit pas à conclure au sens du RGAA (par exemple `heading-order`) sont listées dans
+  `seulementAVerifier` et donnent « à vérifier ».
+- **Les contrôles maison** collent au texte du RGAA là où axe est plus permissif (ex. 2.1 exige
+  l'attribut `title` sur le cadre) et surtout **repèrent les zones manuelles**, ce qu'axe ne fait pas.
+
+## Zones à examiner manuellement (v0.1)
+
+| Type | Critères | Ce qui est demandé à l'auditeur |
+|---|---|---|
+| `image` avec `alt=""` | 1.2, 1.1 | Confirmer qu'elle est décorative |
+| `image` avec alternative | 1.3, 1.2 | Juger la pertinence de l'alternative |
+| `svg` | 1.1, 1.2, 1.3 | Décoratif ou porteur d'information ? |
+| `image-fond` | 1.1, 3.2 | Information portée par un fond CSS, contraste du texte sur image |
+| `titre-page` | 8.6 | Pertinence du titre |
+| `plan-titres` | 9.1 | Pertinence de la hiérarchie |
+
+Chaque zone est accompagnée de la capture de l'élément et de son code.
+
+## Mettre à jour le référentiel
+
+1. Copier `referentiels/rgaa-4.1.2/` en `referentiels/rgaa-<nouvelle>/`.
+2. Mettre à jour `referentiel.json` (critères, intitulés, `urlBase`) et `correspondance-axe.json`.
+3. Ajouter la version dans `referentiels/index.json` et changer `defaut` quand elle devient officielle.
+4. Le chargement vérifie que la correspondance ne vise aucun critère absent de la version.
+
+Les contrôles maison visent aujourd'hui des numéros du RGAA 4.1.2 en dur. Lors du passage au RGAA 5,
+ils devront être rattachés à la version (étape prévue, pas encore faite).
+
+## Interface : web locale ou app macOS
+
+Le moteur ne dépend d'aucune interface : `auditerPage()` prend une URL et renvoie un objet JSON.
+On peut donc choisir l'interface plus tard sans rien réécrire.
+
+- **Maintenant :** ligne de commande + rapport HTML ouvert dans le navigateur.
+- **Étape suivante proposée :** petite appli web locale (`localhost`) avec formulaire d'URL, historique
+  des audits et cases à cocher pour qualifier chaque zone manuelle.
+- **Ensuite, si utile :** l'empaqueter en app macOS (Electron, qui embarque déjà Chromium et Node),
+  pour un lancement par double-clic.
+
+## Pistes suivantes
+
+- Couvrir davantage de critères (le RGAA en compte 106).
+- Qualification des zones manuelles dans le rapport, avec export de la grille d'audit.
+- Tests de contraste sur fond d'image par échantillonnage des pixels de la capture.
+- États de page (menus, modales) et pages derrière authentification.
+- Vérifier le format des ancres du site officiel (`#1.1`) pour les liens vers les critères.

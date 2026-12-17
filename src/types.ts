@@ -4,8 +4,11 @@
  */
 export type Statut = 'C' | 'NC' | 'NA' | 'AV' | 'NT';
 
-/** auto : un test suffit à conclure ; partielle : prouve une NC, pas la conformité ; manuelle : repérage ; aucune : non testé. */
-export type Couverture = 'auto' | 'partielle' | 'manuelle' | 'aucune';
+/**
+ * auto : un test suffit à conclure ; partielle : prouve une NC, pas la conformité ; manuelle : repérage ;
+ * nc-seulement : peut prouver une NC, sinon rien (le critère reste non testé) ; aucune : non testé.
+ */
+export type Couverture = 'auto' | 'partielle' | 'manuelle' | 'nc-seulement' | 'aucune';
 
 export interface Critere {
   id: string;
@@ -47,7 +50,7 @@ export interface Constat {
 
 /** Une zone que l'auditeur doit examiner à la main. */
 export interface ZoneManuelle {
-  type: 'image' | 'image-fond' | 'svg' | 'titre-page' | 'plan-titres';
+  type: 'image' | 'image-fond' | 'svg' | 'titre-page' | 'plan-titres' | 'cadre' | 'media' | 'tableau' | 'tableau-mise-en-forme';
   criteres: string[];
   consigne: string;
   element?: ElementInfo;

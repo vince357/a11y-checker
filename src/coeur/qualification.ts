@@ -1,4 +1,5 @@
 import type { ResultatCritere, Statut, ZoneManuelle } from '../types.js';
+import { VERIFICATION } from './affichage.js';
 
 /** Nature d'une image, telle que l'auditeur la qualifie. */
 export type Nature = 'decorative' | 'information' | '';
@@ -89,7 +90,7 @@ export function statutFinal(c: ResultatCritere, q: QualificationPage): Statut {
 export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage): string {
   const cles = clesDesZones(zones);
   const entete = [
-    'URL', 'Titre de la page', 'Date', 'Critère', 'Thème', 'Intitulé',
+    'URL', 'Titre de la page', 'Date', 'Critère', 'Thème', 'Intitulé', 'Vérification',
     'Statut automatique', 'Décision auditeur', 'Statut final',
     'Anomalies automatiques', 'Zones à examiner', 'Zones non conformes', 'Zones non qualifiées', 'Notes',
   ];
@@ -101,7 +102,7 @@ export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], 
       ...lesZones.filter(({ q }) => q?.note).map(({ z, q }) => `[${z.type}] ${q!.note}`),
     ].filter(Boolean);
     return [
-      q.url, q.titre, q.maj.slice(0, 10), c.id, c.theme, c.titre,
+      q.url, q.titre, q.maj.slice(0, 10), c.id, c.theme, c.titre, VERIFICATION[c.couverture].libelle,
       LIBELLES_STATUT[c.statut], LIBELLES_VERDICT[q.criteres[c.id]?.statut ?? ''], LIBELLES_STATUT[statutFinal(c, q)],
       String(anomalies), String(lesZones.length),
       String(lesZones.filter(({ q }) => q?.verdict === 'NC').length),

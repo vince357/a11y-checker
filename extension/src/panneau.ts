@@ -1,8 +1,8 @@
 import { agreger } from '../../src/coeur/agregation.js';
 import { traduireAxe, type ResultatsAxe } from '../../src/coeur/axe.js';
-import { codeLisible } from '../../src/coeur/affichage.js';
+import { codeLisible, VERIFICATION } from '../../src/coeur/affichage.js';
 import { construireReferentiel, type FichierCorrespondance, type FichierReferentiel } from '../../src/coeur/referentiel.js';
-import type { Constat, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
+import type { Constat, Couverture, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
 import type { Requete, Reponse } from './messages.js';
 import {
   cleDePage, clesDesZones, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, tauxConformite, TYPES_IMAGE,
@@ -18,6 +18,9 @@ const LIBELLES: Record<Statut, string> = { NC: 'Non conforme', AV: 'À vérifier
 const STATUTS: Statut[] = ['NC', 'AV', 'NT', 'C', 'NA'];
 /** Statuts affichés, mémorisés d'une session à l'autre. */
 let statutsVisibles = new Set<Statut>(STATUTS);
+const COUVERTURES = Object.keys(VERIFICATION) as Couverture[];
+/** Types de vérification affichés (automatique, semi-automatique…), mémorisés eux aussi. */
+let verifsVisibles = new Set<Couverture>(COUVERTURES);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -329,11 +332,14 @@ function blocCritere(c: ResultatCritere): HTMLElement {
     ' ',
     h('strong', {}, c.id),
     ' ',
+    h('span', { class: `verif verif-${c.couverture}`, title: VERIFICATION[c.couverture].detail }, VERIFICATION[c.couverture].libelle),
+    ' ',
     c.titre,
     c.zones ? ` (${c.zones} zone(s))` : '',
   );
   const details = h('details', {}, resume);
-  const li = h('li', { 'data-statut': c.statut }, details);
+  const li = h('li', { 'data-statut': c.statut, 'data-verif': c.couverture }, details);
+  details.append(h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail));
   details.append(blocDecisionCritere(c, resume));
   details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
   if (c.tests && Object.keys(c.tests).length) {
@@ -351,7 +357,9 @@ function blocCritere(c: ResultatCritere): HTMLElement {
   if (!anomalies.length) {
     const texte =
       c.statut === 'NT'
-        ? 'Critère non testé par l’outil : à vérifier entièrement à la main.'
+        ? c.couverture === 'nc-seulement'
+          ? 'Aucune non-conformité détectée automatiquement, mais l’outil ne peut pas conclure : à vérifier à la main.'
+          : 'Critère non testé par l’outil : à vérifier entièrement à la main.'
         : c.zones
           ? 'Voir les zones à examiner ci-dessous.'
           : 'Aucune anomalie détectée automatiquement.';
@@ -402,7 +410,7 @@ function filtrer() {
   for (const section of Array.from($('criteres').children) as HTMLElement[]) {
     let visibles = 0;
     for (const li of Array.from(section.querySelectorAll<HTMLElement>(':scope > ul > li'))) {
-      li.hidden = !statutsVisibles.has(li.dataset.statut as Statut);
+      li.hidden = !statutsVisibles.has(li.dataset.statut as Statut) || !verifsVisibles.has(li.dataset.verif as Couverture);
       if (!li.hidden) visibles++;
     }
     section.hidden = visibles === 0;
@@ -411,8 +419,23 @@ function filtrer() {
 
 /** Cases à cocher des statuts à afficher. */
 async function preparerFiltres() {
-  const stock = (await chrome.storage.local.get('reglages:statuts'))['reglages:statuts'] as Statut[] | undefined;
-  if (stock) statutsVisibles = new Set(stock);
+  const reglages = await chrome.storage.local.get(['reglages:statuts', 'reglages:verifs']);
+  if (reglages['reglages:statuts']) statutsVisibles = new Set(reglages['reglages:statuts'] as Statut[]);
+  if (reglages['reglages:verifs']) verifsVisibles = new Set(reglages['reglages:verifs'] as Couverture[]);
+  $('filtres-verif').replaceChildren(
+    h('legend', {}, 'Type de vérification'),
+    ...COUVERTURES.map((v) => {
+      const input = h('input', { type: 'checkbox', id: `verif-${v}` });
+      input.checked = verifsVisibles.has(v);
+      input.addEventListener('change', () => {
+        if (input.checked) verifsVisibles.add(v);
+        else verifsVisibles.delete(v);
+        void chrome.storage.local.set({ 'reglages:verifs': [...verifsVisibles] });
+        filtrer();
+      });
+      return h('span', {}, input, h('label', { for: `verif-${v}`, title: VERIFICATION[v].detail }, VERIFICATION[v].libelle));
+    }),
+  );
   $('filtres').replaceChildren(
     h('legend', {}, 'Afficher les critères'),
     ...STATUTS.map((s) => {

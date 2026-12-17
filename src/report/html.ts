@@ -1,4 +1,4 @@
-import { codeLisible } from '../coeur/affichage.js';
+import { codeLisible, VERIFICATION } from '../coeur/affichage.js';
 import type { ResultatAudit, ResultatCritere, ResultatPage, Statut, ZoneManuelle, ElementInfo } from '../types.js';
 
 const LIBELLES: Record<Statut, string> = {
@@ -37,7 +37,7 @@ function critere(c: ResultatCritere): string {
     : '';
   return `<tr>
     <th scope="row"><a href="${esc(c.lien)}">${esc(c.id)}</a></th>
-    <td>${esc(c.titre)}${detail}</td>
+    <td>${esc(c.titre)} <small class="verif">${VERIFICATION[c.couverture].libelle}</small>${detail}</td>
     <td>${badge(c.statut)}${c.zones ? `<br><small>${c.zones} zone(s) à examiner</small>` : ''}</td>
   </tr>`;
 }

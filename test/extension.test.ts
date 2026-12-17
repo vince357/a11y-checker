@@ -46,7 +46,7 @@ test('analyse l’onglet et affiche les non-conformités', async () => {
   await panneau.getByRole('button', { name: 'Analyser cet onglet' }).click();
   await panneau.getByText(/Analyse terminée/).waitFor({ timeout: 30_000 });
   const etat = await panneau.locator('#etat').textContent();
-  assert.match(etat ?? '', /7 critère\(s\) non conforme\(s\), 6 zone\(s\)/);
+  assert.match(etat ?? '', /8 critère\(s\) non conforme\(s\), 6 zone\(s\)/);
 });
 
 test('« Montrer » encadre l’élément dans la page', async () => {
@@ -92,7 +92,7 @@ test('la qualification d’une zone est mémorisée et exportée en CSV', async 
 });
 
 test('la décision sur un critère change la synthèse', async () => {
-  const critere = panneau.locator('#criteres li[data-statut]', { hasText: '8.6 Pour chaque' });
+  const critere = panneau.locator('#criteres li[data-statut]', { hasText: /8\.6 .*Pour chaque/ });
   await critere.locator(':scope > details > summary').click();
   await critere.getByRole('radio', { name: 'Conforme', exact: true }).check();
   assert.equal(await critere.getAttribute('data-statut'), 'C');

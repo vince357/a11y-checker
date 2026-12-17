@@ -42,10 +42,11 @@ test('export CSV au format Excel français', () => {
   assert.equal(lignes.length, 3);
   const l11 = lignes[1].split(';');
   assert.equal(l11[3], '1.1');
-  assert.equal(l11[7], 'Non conforme');
-  assert.equal(l11[10], '2'); // zones à examiner
-  assert.equal(l11[11], '1'); // zones non conformes
-  assert.equal(l11[12], '1'); // zones non qualifiées
+  assert.equal(l11[8], 'Non conforme');
+  assert.equal(l11[6], 'Semi-automatique');
+  assert.equal(l11[11], '2'); // zones à examiner
+  assert.equal(l11[12], '1'); // zones non conformes
+  assert.equal(l11[13], '1'); // zones non qualifiées
   assert.match(lignes[1], /"\[image\] Graphique sans alternative ; à corriger"$/);
   const z = csvZones(zones, q).slice(1).trim().split('\r\n');
   assert.equal(z.length, 4);

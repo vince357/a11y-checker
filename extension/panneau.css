@@ -60,3 +60,11 @@ fieldset.radios label { font-size: .85rem; margin-left: .2rem; }
   .navigation ol { flex-direction: column; flex-wrap: nowrap; }
   .navigation li { padding: .15rem 0; }
 }
+/* Type de vérification : met en évidence ce qui demande une intervention humaine. */
+.verif { display: inline-block; font-size: .72rem; padding: 0 .3rem; border-radius: .2rem; border: 1px solid currentColor; opacity: .9; }
+.verif-auto { color: var(--c); }
+.verif-partielle, .verif-nc-seulement { color: #0b57d0; }
+.verif-manuelle { color: var(--zone); }
+.verif-aucune { color: var(--na); border-style: dashed; }
+.verif-detail { font-size: .85rem; }
+@media (prefers-color-scheme: dark) { .verif-partielle, .verif-nc-seulement { color: #8ab4f8; } .verif-manuelle { color: #c3a6ff; } .verif-auto { color: #81c995; } }

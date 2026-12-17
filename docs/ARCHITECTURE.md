@@ -85,6 +85,13 @@ axe-core et sa traduction française, scripts de page, et tous les référentiel
 | `svg` | 1.1, 1.2, 1.3 | Décoratif ou porteur d'information ? |
 | `image-fond` | 1.1, 3.2 | Information portée par un fond CSS, contraste du texte sur image |
 | `titre-page` | 8.6 | Pertinence du titre |
+| `cadre` | 2.2 | Pertinence du titre du cadre |
+| `media` | 4.1 à 4.7, 4.10, 4.11, 4.13 | Transcription, sous-titres, audiodescription, contrôles |
+| `tableau` | 5.1, 5.2, 5.4 à 5.7 (5.3 sans en-tête) | En-têtes, titre, résumé des tableaux complexes |
+| `tableau-mise-en-forme` | 5.3 | Linéarisation |
+
+Pour les critères où il y a beaucoup d'éléments (liens, champs, listes…), les contrôles maison émettent
+plutôt un constat « à vérifier » qui liste les éléments, avec le bouton « Encadrer les éléments ».
 | `plan-titres` | 9.1 | Pertinence de la hiérarchie |
 
 Chaque zone est accompagnée de la capture de l'élément et de son code.

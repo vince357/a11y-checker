@@ -57,7 +57,11 @@ L'onglet des outils de développement est le plus confortable : thématiques à 
 Cliquez sur **Analyser cet onglet**. Les **106 critères** du RGAA s'affichent par thématique, chacun
 avec ses tests officiels et l'un de ces statuts : non conforme, à vérifier (l'outil a repéré des
 éléments à examiner), non testé (critère hors du champ de l'outil), conforme, non applicable.
-Des cases à cocher filtrent par statut. Le **taux de conformité** (C / (C + NC)) est recalculé à
+Chaque critère indique aussi ce que l'outil sait faire, pour voir d'un coup d'œil où intervenir :
+**Automatique** (l'outil conclut seul), **Semi-automatique** (il prouve les non-conformités, la
+conformité demande votre validation), **Détection partielle** (il ne repère que certaines
+non-conformités), **Assisté** (il repère les éléments, vous jugez) et **Manuel** (non testé).
+L'outil traite 66 critères sur 106. Des cases à cocher filtrent par statut et par type de vérification. Le **taux de conformité** (C / (C + NC)) est recalculé à
 chacune de vos décisions. Chaque anomalie et chaque zone a un bouton **Montrer**.
 
 ### Qualifier sur place et exporter

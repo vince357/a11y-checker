@@ -19,7 +19,8 @@ export function normaliserCible(cible: string): string {
 
 /** Charge la page et attend la fin du rendu JavaScript (sites React, Vue, etc.). */
 export async function chargerPage(navigateur: Browser, url: string): Promise<Page> {
-  const contexte = await navigateur.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fr-FR' });
+  // bypassCSP : les pages à politique de sécurité stricte refuseraient l'injection d'axe-core et des contrôles.
+  const contexte = await navigateur.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fr-FR', bypassCSP: true });
   const page = await contexte.newPage();
   await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);

@@ -3,14 +3,24 @@ import type { Requete, Reponse } from './messages.js';
 
 const SCRIPTS_PAGE = ['page/axe.min.js', 'page/axe-fr.js', 'page/surligneur.js'];
 
-// Chrome : un clic sur l'icône ouvre le panneau latéral.
-// Firefox : un clic sur l'icône ouvre ou ferme la barre latérale.
+// Un clic sur l'icône ouvre une petite fenêtre (aide.html) qui guide vers l'onglet « RGAA »
+// des outils de développement ; le panneau latéral reste accessible depuis cette fenêtre.
 const api = chrome as any;
-if (api.sidePanel?.setPanelBehavior) {
-  api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => undefined);
-} else if (typeof (globalThis as any).browser?.sidebarAction?.toggle === 'function') {
-  chrome.action.onClicked.addListener(() => (globalThis as any).browser.sidebarAction.toggle());
-}
+api.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: false }).catch(() => undefined);
+
+/** Onglets dont les outils de développement sont ouverts (la page devtools.html s'y connecte). */
+const devtoolsOuverts = new Map<number, number>();
+chrome.runtime.onConnect.addListener((port) => {
+  const m = /^devtools:(\d+)$/.exec(port.name);
+  if (!m) return;
+  const tabId = Number(m[1]);
+  devtoolsOuverts.set(tabId, (devtoolsOuverts.get(tabId) ?? 0) + 1);
+  port.onDisconnect.addListener(() => {
+    const n = (devtoolsOuverts.get(tabId) ?? 1) - 1;
+    if (n > 0) devtoolsOuverts.set(tabId, n);
+    else devtoolsOuverts.delete(tabId);
+  });
+});
 
 async function executer<T>(tabId: number, func: (...args: any[]) => T | Promise<T>, args: unknown[] = []): Promise<T> {
   const injection = { target: { tabId }, func, args } as unknown as chrome.scripting.ScriptInjection<[], T>;
@@ -70,6 +80,8 @@ async function traiter(req: Requete): Promise<unknown> {
     }
     case 'effacer':
       return executer(req.tabId, () => (window as any).__a11yc?.effacer());
+    case 'devtoolsOuverts':
+      return devtoolsOuverts.has(req.tabId);
     case 'ouvrirLien': {
       // Ouvre le lien dans un nouvel onglet, juste à côté de la page auditée, sans la remplacer.
       const voisin = req.tabId !== undefined ? await chrome.tabs.get(req.tabId).catch(() => undefined) : undefined;

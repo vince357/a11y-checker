@@ -175,3 +175,20 @@ test('outils de l’auditeur : styles, ordre de tabulation, zoom', async () => {
   await panneau.getByRole('button', { name: 'Zoom 200 %' }).click();
   await panneau.getByText(/Zoom rétabli/).waitFor();
 });
+
+test('l’icône de l’extension guide vers l’onglet RGAA des outils de développement', async () => {
+  const idExtension = new URL(panneau.url()).host;
+  const ongletId = Number(new URL(panneau.url()).searchParams.get('onglet'));
+  const aide = await contexte.newPage();
+  await aide.goto(`chrome-extension://${idExtension}/aide.html`);
+  await aide.getByText('Les outils de développement ne sont pas ouverts.').waitFor();
+  assert.match((await aide.locator('#message').textContent()) ?? '', /onglet « RGAA »/);
+  await aide.close();
+  // La page devtools.html se connecte à l'arrière-plan : on simule son ouverture.
+  const ouverts = await panneau.evaluate(async (tabId) => {
+    chrome.runtime.connect({ name: `devtools:${tabId}` });
+    await new Promise((r) => setTimeout(r, 200));
+    return chrome.runtime.sendMessage({ type: 'devtoolsOuverts', tabId });
+  }, ongletId);
+  assert.deepEqual(ouverts, { ok: true, valeur: true });
+});

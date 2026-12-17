@@ -43,20 +43,35 @@ dans les détails de l'extension.
 
 ## Utiliser
 
-**Deux façons d'ouvrir le panneau** :
+### Ouvrir l'outil : l'onglet « RGAA » des outils de développement
 
-- **Panneau latéral** : clic sur l'icône de l'extension. Il se place à gauche ou à droite selon le réglage
-  du navigateur (Chrome : Paramètres → Apparence → Position du panneau latéral ;
-  Firefox : clic droit dans la barre latérale → « Déplacer la barre latérale »).
-- **Onglet « RGAA » des outils de développement** (F12, ou ⌥⌘I sur Mac) : il suit l'ancrage des outils
-  de développement, **à gauche, à droite, en bas** ou dans une fenêtre séparée. Il ajoute un bouton
-  **Inspecter** qui ouvre l'élément dans l'inspecteur.
+L'outil vit dans un **onglet « RGAA » des outils de développement**, à côté d'Éléments (Inspecteur),
+Console, Réseau… Une extension ne peut pas ouvrir les outils de développement elle-même : un clic
+sur l'icône de l'extension affiche donc une petite fenêtre qui le rappelle, avec une alerte si les
+outils de développement ne sont pas ouverts sur la page.
 
-L'onglet des outils de développement, **ancré en bas**, est le plus confortable : thématiques à
-gauche, tableau des critères au centre, détail du critère choisi à droite (décision, anomalies avec
-bouton **Montrer**, zones à qualifier, personnes impactées, tests officiels). Pour l'ancrer en bas :
-menu ⋮ des outils de développement → « Position d'ancrage ». Charte claire : vert pour conforme,
-rouge pour non conforme, orange pour à vérifier.
+1. **Ouvrez les outils de développement** sur la page à auditer : **F12** (Windows, Linux),
+   **⌥ ⌘ I** (Mac), ou clic droit dans la page → **Inspecter** (Firefox : « Inspecter »,
+   aussi « Examiner l'élément » selon les versions).
+2. **Choisissez l'onglet « RGAA »** dans leur barre d'onglets.
+   - Chrome : il est placé après les onglets intégrés (Recorder, Lighthouse…). Si la fenêtre est
+     étroite, il est caché derrière le bouton **»** à droite des onglets.
+   - Firefox : il est après Réseau, Stockage, Accessibilité… ; s'il manque de place, derrière **»**.
+   - Vous pouvez faire glisser l'onglet pour le rapprocher d'Éléments : le navigateur retient sa place.
+3. **Ancrez les outils de développement en bas** pour avoir la vue la plus confortable :
+   - Chrome : menu **⋮** des outils de développement → « Position d'ancrage » → en bas ;
+   - Firefox : menu **…** des outils de développement → « Ancrer en bas ».
+
+Si l'onglet « RGAA » n'apparaît pas : fermez puis rouvrez les outils de développement (ils ne
+chargent les onglets des extensions qu'à leur ouverture), et vérifiez que l'extension est activée.
+
+L'onglet présente trois colonnes : les thématiques à gauche, le tableau des critères au centre,
+le détail du critère choisi à droite (décision, anomalies avec bouton **Montrer**, bouton
+**Inspecter** qui ouvre l'élément dans l'inspecteur, zones à qualifier, personnes impactées, tests
+officiels). Charte claire : vert pour conforme, rouge pour non conforme, orange pour à vérifier.
+
+**Panneau latéral** (dépannage) : la fenêtre de l'icône propose aussi « Ouvrir plutôt le panneau
+latéral », une vue plus étroite du même outil.
 
 Cliquez sur **Analyser cet onglet**. Les **106 critères** du RGAA s'affichent par thématique, chacun
 avec ses tests officiels et l'un de ces statuts : non conforme, à vérifier (l'outil a repéré des

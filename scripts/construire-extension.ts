@@ -50,6 +50,7 @@ for (const [nom, manifeste] of Object.entries(NAVIGATEURS)) {
       panneau: path.join(ext, 'src/panneau.ts'),
       fond: path.join(ext, 'src/fond.ts'),
       devtools: path.join(ext, 'src/devtools.ts'),
+      aide: path.join(ext, 'src/aide.ts'),
     },
     outdir: sortie,
     bundle: true,
@@ -60,7 +61,7 @@ for (const [nom, manifeste] of Object.entries(NAVIGATEURS)) {
     logLevel: 'warning',
   });
   await writeFile(path.join(sortie, 'manifest.json'), JSON.stringify(manifeste, null, 2));
-  for (const f of ['panneau.html', 'panneau.css', 'devtools.html']) await cp(path.join(ext, f), path.join(sortie, f));
+  for (const f of ['panneau.html', 'panneau.css', 'devtools.html', 'aide.html', 'aide.css']) await cp(path.join(ext, f), path.join(sortie, f));
   await cp(path.join(ext, 'icones'), path.join(sortie, 'icones'), { recursive: true });
   await cp(cheminAxe(), path.join(sortie, 'page/axe.min.js'));
   await writeFile(path.join(sortie, 'page/axe-fr.js'), axeFr);

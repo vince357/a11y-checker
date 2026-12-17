@@ -138,3 +138,30 @@ test('le critère affiche les personnes impactées et le type de vérification',
   assert.match((await critere.locator('.verif-detail').textContent()) ?? '', /Automatique/);
   await critere.screenshot({ path: path.join(racine, 'rapports', 'extension-critere.png') }).catch(() => undefined);
 });
+
+test('outils de l’auditeur : styles, ordre de tabulation, zoom', async () => {
+  const fond = () => page.evaluate(() => getComputedStyle(document.querySelector('.bandeau')!).backgroundImage);
+  assert.notEqual(await fond(), 'none');
+  await panneau.getByRole('button', { name: 'Désactiver les styles (10.2, 10.3)' }).click();
+  await panneau.getByText(/Styles de la page désactivés/).waitFor();
+  assert.equal(await fond(), 'none');
+  await panneau.getByRole('button', { name: 'Désactiver les styles (10.2, 10.3)' }).click();
+  await panneau.getByText(/Styles de la page rétablis/).waitFor();
+  assert.notEqual(await fond(), 'none');
+
+  await panneau.getByRole('button', { name: 'Ordre de tabulation (12.8)' }).click();
+  await panneau.getByText(/éléments numérotés dans l’ordre de tabulation/).waitFor();
+  assert.ok((await page.locator('div[data-a11yc-tab]').count()) >= 4, 'lien, cadre, champ, bouton');
+  assert.equal(await panneau.getByRole('button', { name: 'Ordre de tabulation (12.8)' }).getAttribute('aria-pressed'), 'true');
+  await page.screenshot({ path: path.join(racine, 'rapports', 'extension-tabulation.png') }).catch(() => undefined);
+  await panneau.getByRole('button', { name: 'Ordre de tabulation (12.8)' }).click();
+  await panneau.getByText(/Ordre de tabulation masqué/).waitFor();
+  assert.equal(await page.locator('[data-a11yc-tab]').count(), 0);
+
+  await panneau.getByRole('button', { name: 'Zoom 200 % (10.4)' }).click();
+  await panneau.getByText(/Page zoomée à 200 %|Outil indisponible/).waitFor();
+  const message = (await panneau.locator('#etat').textContent()) ?? '';
+  assert.match(message, /zoomée à 200 %/, message);
+  await panneau.getByRole('button', { name: 'Zoom 200 % (10.4)' }).click();
+  await panneau.getByText(/Zoom rétabli/).waitFor();
+});

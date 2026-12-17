@@ -12,6 +12,11 @@
     <button type="button" id="analyser">Analyser cet onglet</button>
     <button type="button" id="effacer" class="secondaire" hidden>Effacer les cadres</button>
   </div>
+  <div class="actions outils" role="group" aria-label="Outils de l’auditeur">
+    <button type="button" id="outil-styles" class="secondaire" aria-pressed="false" data-outil="styles">Désactiver les styles (10.2, 10.3)</button>
+    <button type="button" id="outil-zoom" class="secondaire" aria-pressed="false" data-outil="zoom">Zoom 200 % (10.4)</button>
+    <button type="button" id="outil-tabulation" class="secondaire" aria-pressed="false" data-outil="tabulation">Ordre de tabulation (12.8)</button>
+  </div>
   <p id="etat" role="status" aria-live="polite"></p>
 </header>
 <main id="resultats" hidden>

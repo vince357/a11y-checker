@@ -4,6 +4,7 @@ export type Requete =
   | { type: 'montrer'; tabId: number; selecteur: string; libelle: string; statut: string }
   | { type: 'toutMontrer'; tabId: number; liste: { selecteur: string; libelle: string; type: string }[] }
   | { type: 'effacer'; tabId: number }
+  | { type: 'outil'; tabId: number; outil: 'styles' | 'tabulation' | 'zoom' }
   | { type: 'ouvrirLien'; tabId?: number; url: string };
 
 export type Reponse<T = unknown> = { ok: true; valeur: T } | { ok: false; erreur: string };

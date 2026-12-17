@@ -25,7 +25,8 @@ les contrôles sont réécrits à partir du texte du RGAA. Seules les idées de 
 | Mise en avant des éléments d'un critère | oui, avec atténuation du reste de la page | « Montrer » et « Encadrer tous les éléments » |
 | Ouvrir l'élément dans l'inspecteur | oui | oui |
 | Export | presse-papiers vers la grille officielle (B4) | copie vers la grille officielle (D4) et deux exports CSV (v0.5) |
-| Désactiver les CSS, zoom 200 %, ordre de tabulation | oui | prévu en v0.7 |
+| Désactiver les CSS, zoom 200 % | oui | oui (v0.7) |
+| Ordre de tabulation dessiné dans la page | non | oui (v0.7) |
 | Synthèse multi-pages par domaine | oui | non : le travail reste page par page |
 | Différences entre deux chargements | oui, dans la console | non |
 | Rapport HTML d'archive (ligne de commande) | non | oui |

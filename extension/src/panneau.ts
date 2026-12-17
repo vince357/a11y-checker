@@ -247,6 +247,28 @@ function blocQualificationZone(z: ZoneManuelle, i: number, li: HTMLElement): HTM
   return bloc;
 }
 
+type Outil = 'styles' | 'zoom' | 'tabulation';
+const OUTILS: Record<Outil, { actif: string; inactif: string }> = {
+  styles: { actif: 'Styles de la page désactivés : vérifiez que l’information reste présente et compréhensible (10.2, 10.3).', inactif: 'Styles de la page rétablis.' },
+  zoom: { actif: 'Page zoomée à 200 % : vérifiez que le texte reste lisible, sans chevauchement ni perte (10.4).', inactif: 'Zoom rétabli à 100 %.' },
+  tabulation: { actif: 'éléments numérotés dans l’ordre de tabulation (en orange : tabindex positif). Vérifiez que l’ordre suit la logique de la page (12.8).', inactif: 'Ordre de tabulation masqué.' },
+};
+/** Outils proposés dans le critère concerné, en plus de la barre d'outils. */
+const OUTIL_DU_CRITERE: Record<string, Outil> = { '10.2': 'styles', '10.3': 'styles', '10.4': 'zoom', '12.8': 'tabulation' };
+
+async function basculerOutil(outil: Outil) {
+  const bouton = $<HTMLButtonElement>(`outil-${outil}`);
+  try {
+    ongletId ??= await ongletCible();
+    const r = await envoyer<boolean | number>({ type: 'outil', tabId: ongletId, outil });
+    const actif = r !== false;
+    bouton.setAttribute('aria-pressed', String(actif));
+    etat(actif ? (typeof r === 'number' ? `${r} ${OUTILS[outil].actif}` : OUTILS[outil].actif) : OUTILS[outil].inactif);
+  } catch (e) {
+    etat(`Outil indisponible : ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 function majSynthese() {
   if (!analyse) return;
   const finals = analyse.criteres.map((c) => statutFinal(c, qualif));
@@ -342,6 +364,12 @@ function blocCritere(c: ResultatCritere): HTMLElement {
   details.append(h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail));
   details.append(blocDecisionCritere(c, resume));
   details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
+  const outil = OUTIL_DU_CRITERE[c.id];
+  if (outil) {
+    const b = h('button', { type: 'button', class: 'secondaire' }, $(`outil-${outil}`).textContent ?? '');
+    b.addEventListener('click', () => basculerOutil(outil));
+    details.append(h('p', {}, b));
+  }
   if (c.impact) {
     details.append(
       h(
@@ -485,6 +513,9 @@ async function demarrer() {
   $('version').textContent = referentiel.version;
   $('analyser').addEventListener('click', analyser);
   await preparerFiltres();
+  for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-outil]'))) {
+    b.addEventListener('click', () => basculerOutil(b.dataset.outil as Outil));
+  }
   $('copier-grille').addEventListener('click', async () => {
     if (!analyse) return;
     const ok = await copier(grilleAudit(analyse.criteres, analyse.zones, qualif));

@@ -57,6 +57,17 @@ async function traiter(req: Requete): Promise<unknown> {
     case 'toutMontrer':
       await preparer(req.tabId);
       return executer(req.tabId, (l: unknown) => (window as any).__a11yc.toutMontrer(l), [req.liste]);
+    case 'outil': {
+      if (req.outil === 'zoom') {
+        // Zoom du navigateur à 200 % (10.4), ou retour à 100 %.
+        const actuel = await chrome.tabs.getZoom(req.tabId);
+        const cible = actuel >= 1.99 ? 1 : 2;
+        await chrome.tabs.setZoom(req.tabId, cible);
+        return cible === 2;
+      }
+      await preparer(req.tabId);
+      return executer(req.tabId, (o: string) => (window as any).__a11yc[o === 'styles' ? 'basculerStyles' : 'basculerTabulation'](), [req.outil]);
+    }
     case 'effacer':
       return executer(req.tabId, () => (window as any).__a11yc?.effacer());
     case 'ouvrirLien': {

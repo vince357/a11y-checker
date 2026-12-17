@@ -66,6 +66,16 @@ exemple concret à citer dans un rapport ou à l'oral (repris dans l'export CSV 
 L'outil traite 66 critères sur 106. Des cases à cocher filtrent par statut et par type de vérification. Le **taux de conformité** (C / (C + NC)) est recalculé à
 chacune de vos décisions. Chaque anomalie et chaque zone a un bouton **Montrer**.
 
+### Outils de l'auditeur
+
+Trois boutons, en haut du panneau et dans les critères concernés :
+
+- **Désactiver les styles** (10.2, 10.3) : retire feuilles de style et styles en ligne, pour vérifier
+  que l'information reste présente et compréhensible ; un second clic les rétablit ;
+- **Zoom 200 %** (10.4) : zoome l'onglet audité à 200 %, puis le ramène à 100 % ;
+- **Ordre de tabulation** (12.8) : numérote dans la page chaque élément focalisable dans l'ordre où
+  la touche Tab les parcourt, relie les pastilles par un trajet, et signale en orange les `tabindex` positifs.
+
 ### Qualifier sur place et exporter
 
 Dans chaque zone à examiner : **nature** de l'image (décorative / porteuse d'information), **verdict**

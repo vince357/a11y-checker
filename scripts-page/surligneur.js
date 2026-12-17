@@ -63,7 +63,95 @@
     el.matches('a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex="-1"]), summary, [contenteditable="true"]') &&
     !el.disabled;
 
+  // ── Outils de l'auditeur ──────────────────────────────────────────────
+  /** Styles désactivés (10.2, 10.3) : feuilles de style, styles en ligne et feuilles adoptées. */
+  let sansStyles = null;
+  const basculerStyles = () => {
+    effacer();
+    if (sansStyles) {
+      for (const f of sansStyles.feuilles) f.disabled = false;
+      for (const [el, style] of sansStyles.enLigne) el.setAttribute('style', style);
+      document.adoptedStyleSheets = sansStyles.adoptees;
+      sansStyles = null;
+      return false;
+    }
+    sansStyles = {
+      feuilles: Array.from(document.styleSheets).filter((f) => !f.disabled),
+      enLigne: Array.from(document.querySelectorAll('[style]'))
+        .filter((el) => !el.closest('[data-a11yc-calque], [data-a11yc-tab]'))
+        .map((el) => [el, el.getAttribute('style')]),
+      adoptees: document.adoptedStyleSheets || [],
+    };
+    for (const f of sansStyles.feuilles) f.disabled = true;
+    for (const [el] of sansStyles.enLigne) el.removeAttribute('style');
+    document.adoptedStyleSheets = [];
+    return true;
+  };
+
+  /** Ordre de tabulation (12.8) : pastilles numérotées et trajet du focus. */
+  let calquesTab = [];
+  const SELECTEUR_FOCUS = 'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, summary, audio[controls], video[controls], [contenteditable=""], [contenteditable="true"], [tabindex]';
+  const sequenceTabulation = () => {
+    const els = Array.from(document.querySelectorAll(SELECTEUR_FOCUS)).filter((el) => {
+      if (el.disabled || el.closest('[inert]') || el.closest('[data-a11yc-calque], [data-a11yc-tab]')) return false;
+      const t = el.getAttribute('tabindex');
+      if (t !== null && Number(t) < 0) return false;
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return s.visibility !== 'hidden' && s.display !== 'none' && (r.width > 0 || r.height > 0);
+    });
+    const positifs = els.filter((el) => el.tabIndex > 0).sort((x, y) => x.tabIndex - y.tabIndex);
+    return [...positifs, ...els.filter((el) => !(el.tabIndex > 0))];
+  };
+  const basculerTabulation = () => {
+    if (calquesTab.length) {
+      while (calquesTab.length) calquesTab.pop().remove();
+      return false;
+    }
+    const sequence = sequenceTabulation();
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.dataset.a11ycTab = '';
+    const largeur = document.documentElement.scrollWidth;
+    const hauteur = document.documentElement.scrollHeight;
+    Object.assign(svg.style, { position: 'absolute', left: '0', top: '0', width: `${largeur}px`, height: `${hauteur}px`, pointerEvents: 'none', zIndex: '2147483645' });
+    const points = [];
+    sequence.forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + window.scrollX;
+      const y = r.top + window.scrollY;
+      points.push(`${x + 11},${y + 11}`);
+      const pastille = document.createElement('div');
+      pastille.setAttribute('aria-hidden', 'true');
+      pastille.dataset.a11ycTab = '';
+      pastille.textContent = String(i + 1);
+      pastille.title = el.tabIndex > 0 ? `tabindex="${el.tabIndex}"` : '';
+      Object.assign(pastille.style, {
+        position: 'absolute', left: `${x}px`, top: `${y}px`, minWidth: '22px', height: '22px', padding: '0 4px',
+        borderRadius: '11px', boxSizing: 'border-box', background: el.tabIndex > 0 ? '#b35900' : '#0b57d0', color: '#fff',
+        font: 'bold 12px/22px system-ui, sans-serif', textAlign: 'center', zIndex: '2147483646', pointerEvents: 'none',
+        outline: '2px solid #fff',
+      });
+      document.body.append(pastille);
+      calquesTab.push(pastille);
+    });
+    const trajet = document.createElementNS(svgNS, 'polyline');
+    trajet.setAttribute('points', points.join(' '));
+    trajet.setAttribute('fill', 'none');
+    trajet.setAttribute('stroke', '#0b57d0');
+    trajet.setAttribute('stroke-width', '2');
+    trajet.setAttribute('stroke-dasharray', '6 4');
+    trajet.setAttribute('opacity', '0.7');
+    svg.append(trajet);
+    document.body.append(svg);
+    calquesTab.push(svg);
+    return sequence.length;
+  };
+
   window.__a11yc = {
+    basculerStyles,
+    basculerTabulation,
     /** Montre un seul élément. Renvoie false s'il est introuvable ou invisible. */
     montrer(selecteur, libelle, type) {
       effacer();

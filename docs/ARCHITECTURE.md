@@ -62,6 +62,7 @@ axe-core et sa traduction française, scripts de page, et tous les référentiel
 | `src/coeur/referentiel.ts` | Assemblage et validation d'un référentiel |
 | `extension/src/panneau.ts` | Panneau latéral de l'extension |
 | `src/coeur/qualification.ts` | Qualification de l'auditeur (clés de zones stables), taux de conformité, exports CSV et copie pour la grille d'audit |
+| `referentiels/rgaa-<version>/impacts.json` | Personnes impactées et exemple concret, par critère (texte propre au projet, pas officiel) |
 | `scripts/importer-referentiel.ts` | Import des 106 critères et de leurs tests depuis le JSON officiel de la DINUM |
 | `scripts-page/surligneur.js` | Encadrement et focus des éléments dans la page |
 | `src/report/html.ts` | Rapport HTML |

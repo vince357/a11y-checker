@@ -1,0 +1,791 @@
+{
+  "note": "Personnes impactées par une non-conformité, avec un exemple concret à citer à l'oral. Rédigé pour a11y-checker (0BSD) ; ce n'est pas un texte officiel du RGAA.",
+  "publics": {
+    "aveugles": "Personnes aveugles (lecteur d'écran)",
+    "sourdaveugles": "Personnes sourdaveugles (plage braille)",
+    "malvoyantes": "Personnes malvoyantes (zoom, contrastes)",
+    "daltoniennes": "Personnes daltoniennes",
+    "sourdes": "Personnes sourdes ou malentendantes",
+    "motrices": "Personnes avec un handicap moteur (clavier seul, commande vocale, contacteur)",
+    "cognitives": "Personnes avec des troubles cognitifs, de l'attention ou dys",
+    "photosensibles": "Personnes épileptiques photosensibles",
+    "agees": "Personnes âgées"
+  },
+  "criteres": {
+    "1.1": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Un utilisateur de lecteur d'écran entend « image » ou le nom du fichier au lieu du contenu du graphique : l'information est perdue."
+    },
+    "1.2": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Le lecteur d'écran annonce chaque puce, filet ou fond décoratif (« image, separateur-bleu.png ») : la lecture devient pénible et noie l'information utile."
+    },
+    "1.3": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Un logo-lien annoncé « logo » au lieu de « Accueil, Mairie de Lyon » ne dit pas où il mène ; un graphique décrit « graphique » ne donne pas ses chiffres."
+    },
+    "1.4": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Une personne aveugle ne sait même pas qu'elle doit résoudre un CAPTCHA si l'image est annoncée « image » : elle reste bloquée sans comprendre pourquoi."
+    },
+    "1.5": {
+      "publics": [
+        "aveugles",
+        "malvoyantes",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Un CAPTCHA purement visuel, sans alternative audio ou logique, empêche une personne aveugle de créer son compte ou d'envoyer le formulaire."
+    },
+    "1.6": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Une carte, un schéma ou une infographie complexe ne tient pas dans un alt court : sans description détaillée, la personne aveugle n'a qu'un titre."
+    },
+    "1.7": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Une description détaillée incomplète (« voir le schéma ») ne restitue pas les étapes ou les chiffres que les autres lisent sur l'image."
+    },
+    "1.8": {
+      "publics": [
+        "malvoyantes",
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Un texte dans une image devient flou en zoomant, ne change pas de couleur avec les réglages de contraste et ne peut pas être lu par une synthèse vocale ni traduit."
+    },
+    "1.9": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Le lecteur d'écran lit la photo puis, plus loin, une légende sans lien avec elle : l'utilisateur ne sait pas quelle légende va avec quelle image."
+    },
+    "2.1": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "En naviguant de cadre en cadre, le lecteur d'écran annonce « cadre » sans autre information : impossible de savoir si c'est une vidéo, une carte ou une publicité."
+    },
+    "2.2": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un cadre intitulé « iframe » ou « widget » ne permet pas de décider s'il vaut la peine d'y entrer."
+    },
+    "3.1": {
+      "publics": [
+        "daltoniennes",
+        "aveugles",
+        "malvoyantes"
+      ],
+      "exemple": "Des champs en erreur signalés seulement par un contour rouge, ou une légende de graphique uniquement en couleurs : une personne daltonienne ne voit pas la différence."
+    },
+    "3.2": {
+      "publics": [
+        "malvoyantes",
+        "agees",
+        "daltoniennes"
+      ],
+      "exemple": "Un texte gris clair sur fond blanc devient illisible pour une personne malvoyante ou âgée, et pour tout le monde en plein soleil sur un téléphone."
+    },
+    "3.3": {
+      "publics": [
+        "malvoyantes",
+        "agees",
+        "daltoniennes"
+      ],
+      "exemple": "Un bouton au contour très pâle, une case à cocher ou une courbe de graphique peu contrastée ne se distinguent pas du fond pour une personne malvoyante."
+    },
+    "4.1": {
+      "publics": [
+        "aveugles",
+        "sourdes",
+        "sourdaveugles"
+      ],
+      "exemple": "Un podcast sans transcription est inaccessible à une personne sourde ; une vidéo muette d'information sans transcription l'est pour une personne aveugle."
+    },
+    "4.2": {
+      "publics": [
+        "aveugles",
+        "sourdes",
+        "sourdaveugles"
+      ],
+      "exemple": "Une transcription résumée qui oublie des passages ou des chiffres prive la personne sourde ou aveugle d'une partie du contenu."
+    },
+    "4.3": {
+      "publics": [
+        "sourdes",
+        "cognitives"
+      ],
+      "exemple": "Sans sous-titres, une personne sourde ne suit pas l'interview ; les sous-titres aident aussi les personnes qui regardent sans le son ou maîtrisent mal la langue."
+    },
+    "4.4": {
+      "publics": [
+        "sourdes"
+      ],
+      "exemple": "Des sous-titres automatiques pleins d'erreurs, décalés ou sans indication des locuteurs rendent la vidéo incompréhensible pour une personne sourde."
+    },
+    "4.5": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Une vidéo où l'information passe par l'image (texte à l'écran, démonstration) reste incompréhensible pour une personne aveugle sans audiodescription."
+    },
+    "4.6": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Une audiodescription qui saute les éléments visuels importants (un nom affiché, un geste) laisse la personne aveugle sans la clé de la scène."
+    },
+    "4.7": {
+      "publics": [
+        "aveugles",
+        "sourdes",
+        "cognitives"
+      ],
+      "exemple": "Un lecteur vidéo sans titre ni texte à proximité : la personne aveugle ne sait pas ce qu'elle va lancer, ni s'il existe des sous-titres ou une transcription."
+    },
+    "4.8": {
+      "publics": [
+        "aveugles",
+        "motrices",
+        "sourdaveugles"
+      ],
+      "exemple": "Une animation ou un module interactif (visite virtuelle, carte) sans alternative empêche d'accéder à son contenu au lecteur d'écran ou au clavier."
+    },
+    "4.9": {
+      "publics": [
+        "aveugles",
+        "motrices"
+      ],
+      "exemple": "Une alternative à un module interactif qui ne reprend pas toutes ses informations reste incomplète."
+    },
+    "4.10": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Un son ou une vidéo qui démarre tout seul couvre la voix du lecteur d'écran : la personne aveugle ne peut plus rien entendre pour trouver le bouton d'arrêt."
+    },
+    "4.11": {
+      "publics": [
+        "motrices",
+        "aveugles",
+        "malvoyantes"
+      ],
+      "exemple": "Un lecteur vidéo dont les boutons lecture, pause ou volume ne s'atteignent pas au clavier est inutilisable sans souris."
+    },
+    "4.12": {
+      "publics": [
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Une visite virtuelle ou une carte interactive qui ne se pilote qu'à la souris exclut les personnes qui naviguent au clavier ou par commande vocale."
+    },
+    "4.13": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "motrices"
+      ],
+      "exemple": "Un lecteur dont les boutons ne sont pas restitués (« bouton, bouton, bouton ») ou qui ne permet pas d'activer les sous-titres au clavier exclut l'utilisateur."
+    },
+    "5.1": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Dans un tableau à plusieurs niveaux d'en-têtes, la personne aveugle découvre la structure cellule par cellule : sans résumé, elle s'y perd."
+    },
+    "5.2": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un résumé qui ne décrit pas l'organisation du tableau (lignes, colonnes, regroupements) n'aide pas à le parcourir."
+    },
+    "5.3": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un tableau de mise en page lu dans l'ordre du code mélange les blocs : la personne aveugle entend une phrase coupée par un menu, puis la fin de la phrase."
+    },
+    "5.4": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Quand plusieurs tableaux se suivent, le lecteur d'écran ne peut pas annoncer de quoi parle chacun si le titre n'est pas associé au tableau."
+    },
+    "5.5": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Un tableau intitulé « Tableau 1 » ne dit pas ce qu'il contient : il faut le parcourir en entier pour le savoir."
+    },
+    "5.6": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Sans en-têtes déclarés, le lecteur d'écran lit « 12, 45, 3 » sans dire à quelle colonne ni à quelle ligne correspond chaque chiffre."
+    },
+    "5.7": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Dans un tableau complexe mal relié, le lecteur d'écran annonce le mauvais en-tête pour une cellule : la personne aveugle lit une donnée fausse."
+    },
+    "5.8": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un tableau de mise en page qui contient des en-têtes est annoncé comme un tableau de données : le lecteur d'écran lit des titres de colonnes qui n'ont pas de sens."
+    },
+    "6.1": {
+      "publics": [
+        "aveugles",
+        "cognitives",
+        "motrices"
+      ],
+      "exemple": "Dix liens « En savoir plus » listés par le lecteur d'écran sont identiques ; en commande vocale, il faut dire « clic En savoir plus » sans savoir lequel sera activé."
+    },
+    "6.2": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "motrices"
+      ],
+      "exemple": "Un lien-icône sans intitulé est annoncé « lien » ou par son adresse : impossible de savoir s'il mène au panier, au profil ou à la déconnexion."
+    },
+    "7.1": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "motrices"
+      ],
+      "exemple": "Un menu déroulant ou des onglets codés sans ARIA sont annoncés « groupe » : la personne aveugle ne sait pas qu'ils s'ouvrent, ni s'ils sont ouverts."
+    },
+    "7.2": {
+      "publics": [
+        "aveugles",
+        "motrices"
+      ],
+      "exemple": "Une alternative à un composant JavaScript qui n'offre pas les mêmes fonctions laisse l'utilisateur au milieu du chemin."
+    },
+    "7.3": {
+      "publics": [
+        "motrices",
+        "aveugles",
+        "malvoyantes"
+      ],
+      "exemple": "Un bouton fait avec une div cliquable, un carrousel ou une modale qu'on ne peut pas fermer au clavier bloquent toute personne qui navigue sans souris."
+    },
+    "7.4": {
+      "publics": [
+        "aveugles",
+        "malvoyantes",
+        "cognitives"
+      ],
+      "exemple": "Une liste déroulante qui change de page dès qu'on la parcourt au clavier fait perdre son repère à l'utilisateur, surtout s'il zoome ou utilise un lecteur d'écran."
+    },
+    "7.5": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "malvoyantes"
+      ],
+      "exemple": "« Produit ajouté au panier » ou « 3 résultats » s'affichent sans être annoncés : la personne aveugle croit que son action n'a pas marché et recommence."
+    },
+    "8.1": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Sans type de document, le navigateur passe en mode de compatibilité : affichage et restitution peuvent devenir imprévisibles pour les technologies d'assistance."
+    },
+    "8.2": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un code invalide (identifiants en double, balises mal imbriquées) peut casser le lien entre une étiquette et son champ, ou faire sauter des contenus au lecteur d'écran."
+    },
+    "8.3": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Sans langue déclarée, la synthèse vocale lit le français avec l'accent et les règles de prononciation d'une autre langue : le texte devient incompréhensible."
+    },
+    "8.4": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Une page en français déclarée en anglais est prononcée « à l'anglaise » par la synthèse vocale ; le dictionnaire du correcteur et la traduction se trompent aussi."
+    },
+    "8.5": {
+      "publics": [
+        "aveugles",
+        "cognitives",
+        "motrices"
+      ],
+      "exemple": "Une page sans titre apparaît « sans titre » dans l'onglet et dans l'historique : la personne aveugle ne sait pas où elle est en passant d'un onglet à l'autre."
+    },
+    "8.6": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Toutes les pages titrées « Accueil » ou « Mon site » : impossible de savoir sur quelle page on est arrivé, ni de distinguer ses onglets."
+    },
+    "8.7": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Une citation en anglais non signalée est lue avec la prononciation française : « Black Friday » devient méconnaissable à l'oreille."
+    },
+    "8.8": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Un code de langue invalide (« en_US ») n'est pas reconnu : la synthèse vocale ne change pas de voix pour le passage en langue étrangère."
+    },
+    "8.9": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un titre ou une liste fabriqués avec des balises détournées trompent le lecteur d'écran, qui annonce une structure qui n'existe pas."
+    },
+    "8.10": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Un passage en arabe ou en hébreu sans attribut dir peut être affiché et lu dans le mauvais ordre."
+    },
+    "9.1": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "cognitives"
+      ],
+      "exemple": "Sans titres de section, la personne aveugle ne peut pas sauter d'une partie à l'autre : elle doit tout écouter du début, comme un livre sans chapitres."
+    },
+    "9.2": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "motrices"
+      ],
+      "exemple": "Sans zones header, nav, main et footer, le lecteur d'écran ne propose pas d'aller directement au contenu principal ou au menu."
+    },
+    "9.3": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Une liste faite de simples retours à la ligne n'est pas annoncée « liste de 5 éléments » : l'utilisateur ne sait ni combien il y en a, ni où elle finit."
+    },
+    "9.4": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Une citation non balisée ne se distingue pas du texte de l'auteur à l'écoute."
+    },
+    "10.1": {
+      "publics": [
+        "malvoyantes",
+        "agees",
+        "cognitives"
+      ],
+      "exemple": "Une mise en forme imposée dans le HTML empêche l'utilisateur d'appliquer ses propres styles (police dyslexie, fort contraste, interlignage)."
+    },
+    "10.2": {
+      "publics": [
+        "aveugles",
+        "malvoyantes",
+        "cognitives"
+      ],
+      "exemple": "Une information affichée uniquement par une image de fond CSS ou un contenu généré disparaît pour qui affiche la page sans styles ou avec ses propres couleurs."
+    },
+    "10.3": {
+      "publics": [
+        "aveugles",
+        "malvoyantes",
+        "cognitives"
+      ],
+      "exemple": "Sans les styles, l'ordre réel du contenu apparaît : si le code est dans le désordre, le lecteur d'écran lit lui aussi la page dans le désordre."
+    },
+    "10.4": {
+      "publics": [
+        "malvoyantes",
+        "agees"
+      ],
+      "exemple": "En zoomant à 200 %, les textes se chevauchent ou sont tronqués : la personne malvoyante ne peut plus lire la page."
+    },
+    "10.5": {
+      "publics": [
+        "malvoyantes",
+        "daltoniennes"
+      ],
+      "exemple": "Une couleur de texte définie sans couleur de fond devient invisible quand l'utilisateur impose un thème sombre ou un fort contraste."
+    },
+    "10.6": {
+      "publics": [
+        "daltoniennes",
+        "malvoyantes"
+      ],
+      "exemple": "Un lien qui ne se distingue du texte que par une couleur proche n'est pas repéré par une personne daltonienne ou malvoyante."
+    },
+    "10.7": {
+      "publics": [
+        "motrices",
+        "malvoyantes",
+        "cognitives"
+      ],
+      "exemple": "Sans indicateur de focus visible, la personne qui navigue au clavier ne sait plus où elle se trouve dans la page."
+    },
+    "10.8": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un menu fermé ou une fenêtre masquée encore lus par le lecteur d'écran font entendre des contenus invisibles et désorientent l'utilisateur."
+    },
+    "10.9": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "« Cliquez sur le bouton rond à droite » : la personne aveugle ne voit ni la forme ni la position, la consigne ne lui sert à rien."
+    },
+    "10.10": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Une information donnée par la forme ou la position (pictogramme seul, case en haut à droite) doit aussi passer par le texte pour être restituée."
+    },
+    "10.11": {
+      "publics": [
+        "malvoyantes",
+        "agees"
+      ],
+      "exemple": "À fort zoom ou sur petit écran, un contenu qui oblige à défiler dans les deux sens fait perdre le fil de la lecture à chaque ligne."
+    },
+    "10.12": {
+      "publics": [
+        "cognitives",
+        "malvoyantes"
+      ],
+      "exemple": "Une personne dyslexique qui augmente l'espacement des lettres et des lignes voit des textes coupés ou des boutons qui se chevauchent."
+    },
+    "10.13": {
+      "publics": [
+        "malvoyantes",
+        "cognitives",
+        "motrices"
+      ],
+      "exemple": "Une infobulle qui masque le contenu et ne se ferme pas avec Échap, ou qui disparaît dès qu'on bouge la souris, gêne la personne qui zoome."
+    },
+    "10.14": {
+      "publics": [
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Un sous-menu qui n'apparaît qu'au survol de la souris reste inaccessible au clavier."
+    },
+    "11.1": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles",
+        "motrices",
+        "cognitives"
+      ],
+      "exemple": "Un champ sans étiquette est annoncé « zone d'édition » : la personne aveugle ne sait pas s'il faut saisir son nom, son e-mail ou son téléphone."
+    },
+    "11.2": {
+      "publics": [
+        "aveugles",
+        "cognitives",
+        "motrices"
+      ],
+      "exemple": "Une étiquette « Champ 1 » ou un nom accessible différent du texte affiché : la commande vocale « clic Nom » ne trouve pas le champ."
+    },
+    "11.3": {
+      "publics": [
+        "cognitives",
+        "aveugles"
+      ],
+      "exemple": "Un même champ appelé « E-mail » sur une page et « Identifiant » sur une autre fait douter l'utilisateur sur ce qu'il doit saisir."
+    },
+    "11.4": {
+      "publics": [
+        "malvoyantes",
+        "cognitives"
+      ],
+      "exemple": "En zoomant, l'étiquette éloignée de son champ sort de l'écran : la personne malvoyante ne sait plus à quoi sert le champ."
+    },
+    "11.5": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Des boutons radio « Oui / Non » non regroupés : à l'écoute, on ne sait pas à quelle question ils répondent."
+    },
+    "11.6": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Un regroupement sans légende : le lecteur d'écran annonce « Oui, bouton radio » sans la question « Avez-vous des enfants ? »."
+    },
+    "11.7": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Une légende « Informations » au-dessus de l'adresse de facturation et de livraison ne permet pas de savoir laquelle on remplit."
+    },
+    "11.8": {
+      "publics": [
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Une longue liste déroulante sans regroupement (pays, services) est fastidieuse à parcourir à l'écoute, option par option."
+    },
+    "11.9": {
+      "publics": [
+        "aveugles",
+        "motrices",
+        "cognitives"
+      ],
+      "exemple": "Un bouton « OK » ou un bouton-icône sans intitulé : impossible de savoir s'il valide, supprime ou annule."
+    },
+    "11.10": {
+      "publics": [
+        "aveugles",
+        "cognitives",
+        "malvoyantes"
+      ],
+      "exemple": "Champs obligatoires signalés par une simple étoile rouge non expliquée, ou erreur affichée loin du champ : l'utilisateur ne comprend pas pourquoi l'envoi échoue."
+    },
+    "11.11": {
+      "publics": [
+        "cognitives",
+        "aveugles"
+      ],
+      "exemple": "« Format invalide » sans exemple (jj/mm/aaaa) : la personne avec des troubles cognitifs essaie au hasard et abandonne."
+    },
+    "11.12": {
+      "publics": [
+        "cognitives",
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Un paiement ou une suppression validés sans récapitulatif ni confirmation : une erreur de saisie a des conséquences difficiles à rattraper."
+    },
+    "11.13": {
+      "publics": [
+        "motrices",
+        "cognitives",
+        "agees"
+      ],
+      "exemple": "Sans remplissage automatique, une personne qui tape lentement ou avec difficulté doit ressaisir nom, adresse et téléphone à chaque formulaire."
+    },
+    "12.1": {
+      "publics": [
+        "cognitives",
+        "aveugles"
+      ],
+      "exemple": "Avec un seul moyen de navigation (le menu), une personne qui ne s'y retrouve pas n'a ni plan du site ni moteur de recherche pour trouver la page."
+    },
+    "12.2": {
+      "publics": [
+        "cognitives",
+        "malvoyantes"
+      ],
+      "exemple": "Un menu qui change de place d'une page à l'autre oblige à le rechercher à chaque fois, ce qui est éprouvant pour une personne qui zoome."
+    },
+    "12.3": {
+      "publics": [
+        "cognitives",
+        "aveugles"
+      ],
+      "exemple": "Un plan du site incomplet ou aux liens cassés ne joue pas son rôle de secours pour s'orienter."
+    },
+    "12.4": {
+      "publics": [
+        "cognitives",
+        "aveugles"
+      ],
+      "exemple": "Un lien vers le plan du site qui change de place ou de nom d'une page à l'autre est difficile à retrouver."
+    },
+    "12.5": {
+      "publics": [
+        "cognitives",
+        "aveugles"
+      ],
+      "exemple": "Un moteur de recherche présent sur certaines pages seulement, ou placé différemment, ne peut pas devenir un réflexe."
+    },
+    "12.6": {
+      "publics": [
+        "aveugles",
+        "sourdaveugles"
+      ],
+      "exemple": "Sans zones identifiées, la personne aveugle doit réécouter l'en-tête et le menu sur chaque page avant d'arriver au contenu."
+    },
+    "12.7": {
+      "publics": [
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Sans lien d'évitement, une personne au clavier doit appuyer 40 fois sur Tab pour traverser le menu, sur chaque page."
+    },
+    "12.8": {
+      "publics": [
+        "motrices",
+        "aveugles",
+        "cognitives"
+      ],
+      "exemple": "Un ordre de tabulation incohérent fait sauter le focus du haut au pied de page puis au milieu : l'utilisateur au clavier perd le fil."
+    },
+    "12.9": {
+      "publics": [
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Un piège au clavier (lecteur intégré, carte, modale) bloque complètement la navigation : seule la fermeture de l'onglet en sort."
+    },
+    "12.10": {
+      "publics": [
+        "motrices"
+      ],
+      "exemple": "Un raccourci d'une seule lettre se déclenche par erreur avec la commande vocale, qui tape des mots entiers."
+    },
+    "12.11": {
+      "publics": [
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Un sous-menu qui s'ouvre au survol mais pas au clavier rend ses liens inatteignables sans souris."
+    },
+    "13.1": {
+      "publics": [
+        "cognitives",
+        "motrices",
+        "aveugles"
+      ],
+      "exemple": "Une session qui expire sans prévenir, ou une page qui se rafraîchit seule, fait perdre une saisie à qui lit ou tape plus lentement."
+    },
+    "13.2": {
+      "publics": [
+        "aveugles",
+        "cognitives",
+        "malvoyantes"
+      ],
+      "exemple": "Une nouvelle fenêtre ouverte sans prévenir désoriente : le bouton Retour ne marche plus et la personne aveugle ne comprend pas ce qui s'est passé."
+    },
+    "13.3": {
+      "publics": [
+        "aveugles",
+        "malvoyantes",
+        "sourdaveugles"
+      ],
+      "exemple": "Un PDF scanné, ou sans structure, se lit pour la personne aveugle comme une page blanche ou un texte en vrac."
+    },
+    "13.4": {
+      "publics": [
+        "aveugles",
+        "malvoyantes"
+      ],
+      "exemple": "Une version accessible du document qui omet des tableaux ou des annexes ne donne pas la même information."
+    },
+    "13.5": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Un émoticône ou un art ASCII est lu caractère par caractère (« deux-points, tiret, parenthèse ») sans que le sens soit compris."
+    },
+    "13.6": {
+      "publics": [
+        "aveugles"
+      ],
+      "exemple": "Une alternative d'émoticône qui ne correspond pas au sens (« smiley » pour un message ironique) induit en erreur."
+    },
+    "13.7": {
+      "publics": [
+        "photosensibles"
+      ],
+      "exemple": "Des flashs rapides ou des changements brusques de luminosité peuvent déclencher une crise chez une personne épileptique photosensible."
+    },
+    "13.8": {
+      "publics": [
+        "cognitives",
+        "malvoyantes",
+        "aveugles"
+      ],
+      "exemple": "Un carrousel qui défile sans bouton pause empêche de finir sa lecture et détourne l'attention d'une personne avec troubles de l'attention."
+    },
+    "13.9": {
+      "publics": [
+        "motrices",
+        "malvoyantes"
+      ],
+      "exemple": "Un site bloqué en portrait est inutilisable pour une personne dont la tablette est fixée en paysage sur son fauteuil."
+    },
+    "13.10": {
+      "publics": [
+        "motrices",
+        "agees"
+      ],
+      "exemple": "Une carte qui ne zoome qu'en pinçant à deux doigts, ou un glissement complexe, exclut les personnes qui n'utilisent qu'un doigt ou un stylet."
+    },
+    "13.11": {
+      "publics": [
+        "motrices",
+        "agees"
+      ],
+      "exemple": "Une action déclenchée dès l'appui, sans possibilité d'annuler en glissant hors du bouton, fait valider par erreur avec un tremblement."
+    },
+    "13.12": {
+      "publics": [
+        "motrices"
+      ],
+      "exemple": "Une fonction déclenchée seulement en secouant l'appareil est impossible pour une personne dont la tablette est fixée, et se déclenche par erreur chez qui tremble."
+    }
+  }
+}

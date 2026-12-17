@@ -17,6 +17,8 @@ export interface Critere {
   couverture: Couverture;
   /** Tests officiels du critère : identifiant (ex. « 1.1.1 ») -> énoncé. */
   tests?: Record<string, string>;
+  /** Personnes impactées par une non-conformité, et un exemple concret (pour le rapport oral). */
+  impact?: { publics: string[]; exemple: string };
 }
 
 export interface Referentiel {

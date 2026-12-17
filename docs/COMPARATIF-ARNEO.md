@@ -14,6 +14,7 @@ les contrôles sont réécrits à partir du texte du RGAA. Seules les idées de 
 | Liste des 106 critères avec leurs tests | oui | oui (v0.5) |
 | Critères traités | ~59 (dont environ la moitié en simple repérage) | 66 en v0.6 (7 automatiques, 19 semi-automatiques, 13 en détection partielle, 27 assistés) |
 | Type de vérification affiché pour chaque critère | non | oui (v0.6) |
+| Personnes impactées et exemple concret pour chaque critère | non | oui (v0.6.1) |
 | Moteur | contrôles maison | axe-core (traduit) + contrôles maison |
 | Interface | onglet des outils de développement | onglet des outils de développement + panneau latéral |
 | Statuts | C, NC, NA, NT | C, NC, NA, NT, et « à vérifier » quand des éléments sont repérés |

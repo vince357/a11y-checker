@@ -1,7 +1,7 @@
 import { agreger } from '../../src/coeur/agregation.js';
 import { traduireAxe, type ResultatsAxe } from '../../src/coeur/axe.js';
 import { codeLisible, VERIFICATION } from '../../src/coeur/affichage.js';
-import { construireReferentiel, type FichierCorrespondance, type FichierReferentiel } from '../../src/coeur/referentiel.js';
+import { construireReferentiel, type FichierCorrespondance, type FichierImpacts, type FichierReferentiel } from '../../src/coeur/referentiel.js';
 import type { Constat, Couverture, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
 import type { Requete, Reponse } from './messages.js';
 import {
@@ -11,7 +11,7 @@ import {
 
 interface PaquetReferentiels {
   defaut: string;
-  versions: Record<string, { ref: FichierReferentiel; corr: FichierCorrespondance }>;
+  versions: Record<string, { ref: FichierReferentiel; corr: FichierCorrespondance; impacts?: FichierImpacts }>;
 }
 
 const LIBELLES: Record<Statut, string> = { NC: 'Non conforme', AV: 'À vérifier', C: 'Conforme', NA: 'Non applicable', NT: 'Non testé' };
@@ -63,8 +63,8 @@ function enregistrer(differe = false) {
 
 async function chargerReferentiel(): Promise<Referentiel> {
   const paquet = (await (await fetch(chrome.runtime.getURL('referentiels.json'))).json()) as PaquetReferentiels;
-  const { ref, corr } = paquet.versions[paquet.defaut];
-  return construireReferentiel(ref, corr);
+  const { ref, corr, impacts } = paquet.versions[paquet.defaut];
+  return construireReferentiel(ref, corr, impacts);
 }
 
 /** Dans les outils de développement, le panneau audite l'onglet inspecté. */
@@ -342,6 +342,16 @@ function blocCritere(c: ResultatCritere): HTMLElement {
   details.append(h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail));
   details.append(blocDecisionCritere(c, resume));
   details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
+  if (c.impact) {
+    details.append(
+      h(
+        'div',
+        { class: 'impact' },
+        h('p', {}, h('strong', {}, 'Personnes impactées : '), c.impact.publics.join(' ; ') + '.'),
+        h('p', {}, h('strong', {}, 'Exemple : '), c.impact.exemple),
+      ),
+    );
+  }
   if (c.tests && Object.keys(c.tests).length) {
     const liste = h('ul', { class: 'tests' });
     for (const [n, texte] of Object.entries(c.tests)) liste.append(h('li', {}, h('strong', {}, `Test ${n}`), ' ', h('span', { class: 'texte-test' }, texte)));

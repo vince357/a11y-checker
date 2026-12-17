@@ -68,3 +68,5 @@ fieldset.radios label { font-size: .85rem; margin-left: .2rem; }
 .verif-aucune { color: var(--na); border-style: dashed; }
 .verif-detail { font-size: .85rem; }
 @media (prefers-color-scheme: dark) { .verif-partielle, .verif-nc-seulement { color: #8ab4f8; } .verif-manuelle { color: #c3a6ff; } .verif-auto { color: #81c995; } }
+.impact { margin: .4rem 0; padding: .3rem .5rem; border-left: 3px solid var(--zone); font-size: .88rem; }
+.impact p { margin: .15rem 0; }

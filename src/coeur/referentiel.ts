@@ -8,13 +8,19 @@ export interface FichierReferentiel {
   criteres: Critere[];
 }
 
+/** impacts.json : publics (clé -> libellé) et, par critère, les clés des publics touchés et un exemple. */
+export interface FichierImpacts {
+  publics: Record<string, string>;
+  criteres: Record<string, { publics: string[]; exemple: string }>;
+}
+
 export interface FichierCorrespondance {
   regles: Record<string, string[]>;
   seulementAVerifier?: { regles: string[] };
 }
 
 /** Assemble et valide un référentiel à partir de ses deux fichiers JSON (sans accès disque : partagé CLI / extension). */
-export function construireReferentiel(ref: FichierReferentiel, corr: FichierCorrespondance): Referentiel {
+export function construireReferentiel(ref: FichierReferentiel, corr: FichierCorrespondance, impacts?: FichierImpacts): Referentiel {
   const ids = new Set(ref.criteres.map((c) => c.id));
   for (const [regle, criteres] of Object.entries(corr.regles)) {
     for (const id of criteres) {
@@ -26,7 +32,10 @@ export function construireReferentiel(ref: FichierReferentiel, corr: FichierCorr
     nom: ref.nom,
     officiel: ref.officiel,
     urlBase: ref.urlBase,
-    criteres: ref.criteres,
+    criteres: ref.criteres.map((c) => {
+      const i = impacts?.criteres[c.id];
+      return i ? { ...c, impact: { publics: i.publics.map((p) => impacts!.publics[p] ?? p), exemple: i.exemple } } : c;
+    }),
     correspondanceAxe: corr.regles,
     axeSeulementAVerifier: corr.seulementAVerifier?.regles ?? [],
   };

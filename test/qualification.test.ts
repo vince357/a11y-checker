@@ -47,7 +47,7 @@ test('export CSV au format Excel français', () => {
   assert.equal(l11[11], '2'); // zones à examiner
   assert.equal(l11[12], '1'); // zones non conformes
   assert.equal(l11[13], '1'); // zones non qualifiées
-  assert.match(lignes[1], /"\[image\] Graphique sans alternative ; à corriger"$/);
+  assert.match(lignes[1], /"\[image\] Graphique sans alternative ; à corriger";;$/);
   const z = csvZones(zones, q).slice(1).trim().split('\r\n');
   assert.equal(z.length, 4);
   assert.match(z[1], /Porteuse d’information;Non conforme;/);
@@ -65,4 +65,14 @@ test('copie pour la grille : AV devient NT, la note de l’auditeur passe en « 
   q.criteres['1.2'] = { statut: '', note: 'Logo\tà\nrevoir' };
   const texte = grilleAudit([a, critere('1.2', 'AV'), critere('1.3', 'NT')], [], q);
   assert.equal(texte, 'NC\tN\tImage sans alt (2)\r\nNT\tN\tLogo à revoir\r\nNT\tN\t');
+});
+
+test('chaque critère a ses personnes impactées et un exemple', async () => {
+  const { chargerReferentiel } = await import('../src/referentiel.js');
+  const ref = await chargerReferentiel();
+  assert.equal(ref.criteres.length, 106);
+  for (const c of ref.criteres) {
+    assert.ok(c.impact && c.impact.publics.length && c.impact.exemple.length > 30, `critère ${c.id}`);
+    assert.ok(c.impact.publics.every((p) => p.startsWith('Personnes')), `libellés du critère ${c.id}`);
+  }
 });

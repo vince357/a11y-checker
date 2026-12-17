@@ -93,6 +93,7 @@ export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], 
     'URL', 'Titre de la page', 'Date', 'Critère', 'Thème', 'Intitulé', 'Vérification',
     'Statut automatique', 'Décision auditeur', 'Statut final',
     'Anomalies automatiques', 'Zones à examiner', 'Zones non conformes', 'Zones non qualifiées', 'Notes',
+    'Personnes impactées', 'Exemple d’impact',
   ];
   const lignes = criteres.map((c) => {
     const lesZones = zones.map((z, i) => ({ z, q: q.zones[cles[i]] })).filter(({ z }) => z.criteres.includes(c.id));
@@ -108,6 +109,7 @@ export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], 
       String(lesZones.filter(({ q }) => q?.verdict === 'NC').length),
       String(lesZones.filter(({ q }) => !q?.verdict).length),
       notes.join(' | '),
+      c.impact?.publics.join(' ; ') ?? '', c.impact?.exemple ?? '',
     ];
   });
   return versCsv([entete, ...lignes]);

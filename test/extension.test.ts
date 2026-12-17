@@ -129,3 +129,12 @@ test('« Encadrer toutes les zones » numérote les zones', async () => {
   await page.screenshot({ path: path.join(racine, 'rapports', 'extension-page.png'), fullPage: true }).catch(() => undefined);
   await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-panneau.png'), fullPage: true }).catch(() => undefined);
 });
+
+test('le critère affiche les personnes impactées et le type de vérification', async () => {
+  const critere = panneau.locator('#criteres li[data-statut]', { hasText: /2\.1 .*Chaque cadre/ });
+  await critere.locator(':scope > details > summary').click();
+  await critere.getByText('Personnes impactées :').waitFor();
+  assert.match((await critere.locator('.impact').textContent()) ?? '', /lecteur d'écran/);
+  assert.match((await critere.locator('.verif-detail').textContent()) ?? '', /Automatique/);
+  await critere.screenshot({ path: path.join(racine, 'rapports', 'extension-critere.png') }).catch(() => undefined);
+});

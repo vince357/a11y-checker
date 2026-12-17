@@ -37,7 +37,9 @@ function critere(c: ResultatCritere): string {
     : '';
   return `<tr>
     <th scope="row"><a href="${esc(c.lien)}">${esc(c.id)}</a></th>
-    <td>${esc(c.titre)} <small class="verif">${VERIFICATION[c.couverture].libelle}</small>${detail}</td>
+    <td>${esc(c.titre)} <small class="verif">${VERIFICATION[c.couverture].libelle}</small>${detail}${
+      c.statut === 'NC' && c.impact ? `<p><strong>Personnes impactées :</strong> ${esc(c.impact.publics.join(' ; '))}.<br><strong>Exemple :</strong> ${esc(c.impact.exemple)}</p>` : ''
+    }</td>
     <td>${badge(c.statut)}${c.zones ? `<br><small>${c.zones} zone(s) à examiner</small>` : ''}</td>
   </tr>`;
 }

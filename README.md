@@ -61,6 +61,8 @@ Chaque critère indique aussi ce que l'outil sait faire, pour voir d'un coup d'�
 **Automatique** (l'outil conclut seul), **Semi-automatique** (il prouve les non-conformités, la
 conformité demande votre validation), **Détection partielle** (il ne repère que certaines
 non-conformités), **Assisté** (il repère les éléments, vous jugez) et **Manuel** (non testé).
+Chaque critère dit aussi **quelles personnes sont impactées** par une non-conformité, avec un
+exemple concret à citer dans un rapport ou à l'oral (repris dans l'export CSV des critères).
 L'outil traite 66 critères sur 106. Des cases à cocher filtrent par statut et par type de vérification. Le **taux de conformité** (C / (C + NC)) est recalculé à
 chacune de vos décisions. Chaque anomalie et chaque zone a un bouton **Montrer**.
 

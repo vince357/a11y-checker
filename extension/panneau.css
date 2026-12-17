@@ -36,3 +36,27 @@ fieldset.radios label { font-size: .85rem; margin-left: .2rem; }
 #zones > li[data-qualifiee="oui"] > strong::after { content: " ✓ qualifiée"; color: var(--c); }
 .auto { font-size: .8rem; opacity: .85; }
 .avancement { font-size: .85rem; }
+
+/* Statut « non testé » : critère hors du champ de l'outil. */
+.statut-NT { background: transparent; color: inherit; border: 1px dashed currentColor; }
+.taux { font-weight: bold; margin: .25rem 0; }
+.filtres { border: 0; padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.filtres legend { font-weight: bold; padding: 0; margin-bottom: .2rem; }
+.filtres label { margin-left: .2rem; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#presse-papiers { width: 100%; box-sizing: border-box; font: .8rem ui-monospace, monospace; }
+.theme h3 { font-size: .95rem; margin: .9rem 0 .2rem; }
+.theme:focus { outline: none; }
+.tests-officiels { margin: .3rem 0; font-size: .85rem; }
+.tests { padding-left: 1rem; }
+.texte-test { white-space: pre-line; }
+.navigation ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .2rem .8rem; font-size: .85rem; }
+.navigation .compte { font-size: .75rem; opacity: .85; }
+
+/* Onglet des outils de développement (large) : thématiques à gauche, critères à droite. */
+@media (min-width: 760px) {
+  .disposition { display: grid; grid-template-columns: 14rem 1fr; gap: 1.25rem; align-items: start; }
+  .navigation { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding-top: .5rem; }
+  .navigation ol { flex-direction: column; flex-wrap: nowrap; }
+  .navigation li { padding: .15rem 0; }
+}

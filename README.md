@@ -52,8 +52,13 @@ dans les détails de l'extension.
   de développement, **à gauche, à droite, en bas** ou dans une fenêtre séparée. Il ajoute un bouton
   **Inspecter** qui ouvre l'élément dans l'inspecteur.
 
-Cliquez sur **Analyser cet onglet**. Les critères non conformes apparaissent en premier ; chaque
-anomalie et chaque zone a un bouton **Montrer**.
+L'onglet des outils de développement est le plus confortable : thématiques à gauche, critères à droite.
+
+Cliquez sur **Analyser cet onglet**. Les **106 critères** du RGAA s'affichent par thématique, chacun
+avec ses tests officiels et l'un de ces statuts : non conforme, à vérifier (l'outil a repéré des
+éléments à examiner), non testé (critère hors du champ de l'outil), conforme, non applicable.
+Des cases à cocher filtrent par statut. Le **taux de conformité** (C / (C + NC)) est recalculé à
+chacune de vos décisions. Chaque anomalie et chaque zone a un bouton **Montrer**.
 
 ### Qualifier sur place et exporter
 
@@ -61,6 +66,12 @@ Dans chaque zone à examiner : **nature** de l'image (décorative / porteuse d'i
 (conforme / non conforme) et **note**. Dans chaque critère : **votre décision**, qui prime sur le statut
 automatique, et une note. Tout est enregistré automatiquement, par page (URL sans ancre), dans le
 stockage local du navigateur ; une nouvelle analyse de la même page retrouve la qualification.
+
+**Copier pour la grille d'audit** remplit la grille officielle du
+[kit d'audit RGAA](https://accessibilite.numerique.gouv.fr/ressources/kit-audit/) : dans l'onglet de la
+page (P01, P02…), sélectionnez la cellule **D4** et collez. Les colonnes Statut, Dérogation et
+« Modifications à apporter » se remplissent pour les 106 critères ; « à vérifier » devient NT tant que
+vous n'avez pas tranché.
 
 Deux exports CSV (séparateur « ; », UTF-8, ouverts directement par Excel, importables dans Google Sheets) :
 

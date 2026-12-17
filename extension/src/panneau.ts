@@ -5,7 +5,7 @@ import { construireReferentiel, type FichierCorrespondance, type FichierReferent
 import type { Constat, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
 import type { Requete, Reponse } from './messages.js';
 import {
-  cleDePage, clesDesZones, csvCriteres, csvZones, pageVide, statutFinal, TYPES_IMAGE,
+  cleDePage, clesDesZones, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, tauxConformite, TYPES_IMAGE,
   type QualificationPage, type Nature, type Verdict,
 } from '../../src/coeur/qualification.js';
 
@@ -14,8 +14,10 @@ interface PaquetReferentiels {
   versions: Record<string, { ref: FichierReferentiel; corr: FichierCorrespondance }>;
 }
 
-const LIBELLES: Record<Statut, string> = { NC: 'Non conforme', AV: 'À vérifier', C: 'Conforme', NA: 'Non applicable' };
-const RANG: Record<Statut, number> = { NC: 0, AV: 1, C: 2, NA: 3 };
+const LIBELLES: Record<Statut, string> = { NC: 'Non conforme', AV: 'À vérifier', C: 'Conforme', NA: 'Non applicable', NT: 'Non testé' };
+const STATUTS: Statut[] = ['NC', 'AV', 'NT', 'C', 'NA'];
+/** Statuts affichés, mémorisés d'une session à l'autre. */
+let statutsVisibles = new Set<Statut>(STATUTS);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -245,10 +247,38 @@ function blocQualificationZone(z: ZoneManuelle, i: number, li: HTMLElement): HTM
 function majSynthese() {
   if (!analyse) return;
   const finals = analyse.criteres.map((c) => statutFinal(c, qualif));
-  $('synthese').replaceChildren(
-    ...(['NC', 'AV', 'C', 'NA'] as Statut[]).map((s) => h('li', {}, badge(s), ` ${finals.filter((f) => f === s).length}`)),
-  );
+  $('synthese').replaceChildren(...STATUTS.map((s) => h('li', {}, badge(s), ` ${finals.filter((f) => f === s).length}`)));
+  const taux = tauxConformite(finals);
+  const restants = finals.filter((f) => f === 'AV' || f === 'NT').length;
+  $('taux').textContent =
+    taux === undefined
+      ? 'Taux de conformité : pas encore de critère conforme ou non conforme.'
+      : `Taux de conformité : ${taux.toLocaleString('fr-FR')} %` +
+        (restants ? ` (provisoire : ${restants} critère(s) encore à vérifier ou non testé(s))` : '');
+  majNavigation();
   filtrer();
+}
+
+/** Navigation par thématique, avec le nombre de critères non conformes et restant à traiter. */
+function majNavigation() {
+  if (!analyse) return;
+  const themes = [...new Set(analyse.criteres.map((c) => c.theme))];
+  $('navigation-liste').replaceChildren(
+    ...themes.map((t, i) => {
+      const finals = analyse!.criteres.filter((c) => c.theme === t).map((c) => statutFinal(c, qualif));
+      const nc = finals.filter((f) => f === 'NC').length;
+      const reste = finals.filter((f) => f === 'AV' || f === 'NT').length;
+      const a = h('a', { href: `#theme-${i + 1}` }, `${i + 1}. ${t}`);
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const cible = document.getElementById(`theme-${i + 1}`)!;
+        cible.scrollIntoView({ block: 'start' });
+        cible.focus({ preventScroll: true });
+      });
+      const compte = [nc ? `${nc} NC` : '', reste ? `${reste} à traiter` : ''].filter(Boolean).join(', ');
+      return h('li', {}, a, compte ? h('span', { class: 'compte' }, ` ${compte}`) : null);
+    }),
+  );
 }
 
 function majAvancement() {
@@ -306,6 +336,11 @@ function blocCritere(c: ResultatCritere): HTMLElement {
   const li = h('li', { 'data-statut': c.statut }, details);
   details.append(blocDecisionCritere(c, resume));
   details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
+  if (c.tests && Object.keys(c.tests).length) {
+    const liste = h('ul', { class: 'tests' });
+    for (const [n, texte] of Object.entries(c.tests)) liste.append(h('li', {}, h('strong', {}, `Test ${n}`), ' ', h('span', { class: 'texte-test' }, texte)));
+    details.append(h('details', { class: 'tests-officiels' }, h('summary', {}, `Tests officiels (${Object.keys(c.tests).length})`), liste));
+  }
   const elements = anomalies.flatMap((k) => k.elements.map((e) => ({ selecteur: e.selecteur, libelle: `${c.id} ${k.message}`, type: k.statut })));
   if (elements.length > 1) {
     const tout = h('button', { type: 'button', class: 'secondaire' }, `Encadrer les ${elements.length} éléments`);
@@ -313,7 +348,15 @@ function blocCritere(c: ResultatCritere): HTMLElement {
     details.append(tout);
   }
   anomalies.forEach((k) => details.append(blocConstat(k)));
-  if (!anomalies.length) details.append(h('p', {}, c.zones ? 'Voir les zones à examiner ci-dessous.' : 'Aucune anomalie détectée automatiquement.'));
+  if (!anomalies.length) {
+    const texte =
+      c.statut === 'NT'
+        ? 'Critère non testé par l’outil : à vérifier entièrement à la main.'
+        : c.zones
+          ? 'Voir les zones à examiner ci-dessous.'
+          : 'Aucune anomalie détectée automatiquement.';
+    details.append(h('p', {}, texte));
+  }
   return li;
 }
 
@@ -336,7 +379,17 @@ function blocZone(z: ZoneManuelle, i: number): HTMLElement {
 function afficher(titre: string, url: string, criteres: ResultatCritere[], zones: ZoneManuelle[]) {
   $('resultats').hidden = false;
   $('page').textContent = `${titre} — ${url}`;
-  $('criteres').replaceChildren(...[...criteres].sort((a, b) => RANG[a.statut] - RANG[b.statut]).map(blocCritere));
+  const themes = [...new Set(criteres.map((c) => c.theme))];
+  $('criteres').replaceChildren(
+    ...themes.map((t, i) =>
+      h(
+        'section',
+        { id: `theme-${i + 1}`, class: 'theme', 'aria-labelledby': `titre-theme-${i + 1}`, tabindex: '-1' },
+        h('h3', { id: `titre-theme-${i + 1}` }, `${i + 1}. ${t}`),
+        h('ul', { class: 'liste' }, ...criteres.filter((c) => c.theme === t).map(blocCritere)),
+      ),
+    ),
+  );
   $('zones').replaceChildren(...zones.map(blocZone));
   $('nb-zones').textContent = `(${zones.length})`;
   const avecElement = zones.flatMap((z, i) => (z.element ? [{ selecteur: z.element.selecteur, libelle: `Zone ${i + 1}`, type: 'zone' }] : []));
@@ -346,17 +399,68 @@ function afficher(titre: string, url: string, criteres: ResultatCritere[], zones
 }
 
 function filtrer() {
-  const voir = $<HTMLInputElement>('voir-c').checked;
-  for (const li of Array.from($('criteres').children) as HTMLElement[]) {
-    li.hidden = !voir && (li.dataset.statut === 'C' || li.dataset.statut === 'NA');
+  for (const section of Array.from($('criteres').children) as HTMLElement[]) {
+    let visibles = 0;
+    for (const li of Array.from(section.querySelectorAll<HTMLElement>(':scope > ul > li'))) {
+      li.hidden = !statutsVisibles.has(li.dataset.statut as Statut);
+      if (!li.hidden) visibles++;
+    }
+    section.hidden = visibles === 0;
   }
+}
+
+/** Cases à cocher des statuts à afficher. */
+async function preparerFiltres() {
+  const stock = (await chrome.storage.local.get('reglages:statuts'))['reglages:statuts'] as Statut[] | undefined;
+  if (stock) statutsVisibles = new Set(stock);
+  $('filtres').replaceChildren(
+    h('legend', {}, 'Afficher les critères'),
+    ...STATUTS.map((s) => {
+      const input = h('input', { type: 'checkbox', id: `voir-${s}` });
+      input.checked = statutsVisibles.has(s);
+      input.addEventListener('change', () => {
+        if (input.checked) statutsVisibles.add(s);
+        else statutsVisibles.delete(s);
+        void chrome.storage.local.set({ 'reglages:statuts': [...statutsVisibles] });
+        filtrer();
+      });
+      return h('span', {}, input, h('label', { for: `voir-${s}` }, LIBELLES[s]));
+    }),
+  );
+}
+
+/**
+ * Copie dans le presse-papiers. Dans les outils de développement, l'API Clipboard est souvent refusée :
+ * on retombe sur execCommand, puis, en dernier recours, on affiche le texte à copier à la main.
+ */
+async function copier(texte: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texte);
+    return true;
+  } catch { /* on essaie autrement */ }
+  const zone = $<HTMLTextAreaElement>('presse-papiers');
+  zone.value = texte;
+  zone.hidden = false;
+  zone.select();
+  const ok = document.execCommand('copy');
+  if (ok) zone.hidden = true;
+  return ok;
 }
 
 async function demarrer() {
   referentiel = await chargerReferentiel();
   $('version').textContent = referentiel.version;
   $('analyser').addEventListener('click', analyser);
-  $('voir-c').addEventListener('change', filtrer);
+  await preparerFiltres();
+  $('copier-grille').addEventListener('click', async () => {
+    if (!analyse) return;
+    const ok = await copier(grilleAudit(analyse.criteres, analyse.zones, qualif));
+    etat(
+      ok
+        ? `Résultats des ${analyse.criteres.length} critères copiés. Dans la grille d’audit, onglet de la page (P01…), sélectionnez la cellule D4 et collez.`
+        : 'Copie refusée par le navigateur : sélectionnez le texte affiché et copiez-le (Cmd+C), puis collez en D4.',
+    );
+  });
   $('export-criteres').addEventListener('click', () => {
     if (analyse) telecharger(nomFichier('criteres'), csvCriteres(analyse.criteres, analyse.zones, qualif));
   });

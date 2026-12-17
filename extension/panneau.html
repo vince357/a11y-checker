@@ -16,26 +16,36 @@
 </header>
 <main id="resultats" hidden>
   <p id="page" class="page"></p>
+  <p id="taux" class="taux"></p>
   <ul id="synthese" class="synthese" aria-label="Synthèse (vos décisions comprises)"></ul>
   <p id="avancement" class="avancement"></p>
-  <div class="actions" role="group" aria-label="Exporter pour la grille d’audit">
+  <div class="actions" role="group" aria-label="Exporter">
+    <button type="button" id="copier-grille">Copier pour la grille d’audit</button>
     <button type="button" id="export-criteres" class="secondaire">Exporter les critères (CSV)</button>
     <button type="button" id="export-zones" class="secondaire">Exporter les zones (CSV)</button>
   </div>
-  <div class="filtres" role="group" aria-label="Afficher">
-    <label><input type="checkbox" id="voir-c"> Critères conformes et non applicables</label>
+  <label for="presse-papiers" class="visuellement-cache">Résultats à coller dans la grille d’audit</label>
+  <textarea id="presse-papiers" rows="4" hidden readonly></textarea>
+  <fieldset id="filtres" class="filtres"></fieldset>
+  <div class="disposition">
+    <nav aria-label="Thématiques" class="navigation">
+      <ol id="navigation-liste"></ol>
+    </nav>
+    <div class="contenu">
+      <section aria-labelledby="titre-criteres">
+        <h2 id="titre-criteres">Critères</h2>
+        <div id="criteres"></div>
+      </section>
+      <section aria-labelledby="titre-zones">
+        <h2 id="titre-zones">Zones à examiner <span id="nb-zones"></span></h2>
+        <button type="button" id="tout-zones" class="secondaire">Encadrer toutes les zones</button>
+        <ol id="zones" class="liste"></ol>
+      </section>
+      <p><button type="button" id="oublier" class="secondaire">Effacer ma qualification de cette page</button></p>
+      <p class="avertissement">Première passe automatique : elle ne remplace pas un audit.
+        Intitulés et tests des critères : <a href="https://github.com/DISIC/RGAA" target="_blank" rel="noopener">RGAA, DINUM</a>, Licence Ouverte 2.0.</p>
+    </div>
   </div>
-  <section aria-labelledby="titre-criteres">
-    <h2 id="titre-criteres">Critères</h2>
-    <ul id="criteres" class="liste"></ul>
-  </section>
-  <section aria-labelledby="titre-zones">
-    <h2 id="titre-zones">Zones à examiner <span id="nb-zones"></span></h2>
-    <button type="button" id="tout-zones" class="secondaire">Encadrer toutes les zones</button>
-    <ol id="zones" class="liste"></ol>
-  </section>
-  <p><button type="button" id="oublier" class="secondaire">Effacer ma qualification de cette page</button></p>
-  <p class="avertissement">Première passe automatique : elle ne remplace pas un audit.</p>
 </main>
 <script src="panneau.js"></script>
 </body>

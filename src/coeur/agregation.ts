@@ -7,7 +7,8 @@ import { lienCritere } from './referentiel.js';
  * - une non-conformité suffit à rendre le critère NC ;
  * - sinon, un doute (résultat incomplet ou zone à examiner) le passe en AV ;
  * - un critère n'est déclaré C automatiquement que si sa couverture est « auto » ;
- * - sans aucun élément concerné, il est NA (ou AV si la couverture est manuelle).
+ * - sans aucun élément concerné, il est NA (ou AV si la couverture est manuelle) ;
+ * - un critère que l'outil ne teste pas (couverture « aucune ») reste NT, non testé.
  */
 export function agreger(ref: Referentiel, constats: Constat[], zones: ZoneManuelle[]): ResultatCritere[] {
   return ref.criteres.map((critere) => {
@@ -17,7 +18,7 @@ export function agreger(ref: Referentiel, constats: Constat[], zones: ZoneManuel
     if (cs.some((c) => c.statut === 'NC')) statut = 'NC';
     else if (cs.some((c) => c.statut === 'AV') || nbZones > 0) statut = 'AV';
     else if (cs.some((c) => c.statut === 'C')) statut = critere.couverture === 'auto' ? 'C' : 'AV';
-    else statut = 'NA';
+    else statut = critere.couverture === 'aucune' ? 'NT' : 'NA';
     return { ...critere, statut, lien: lienCritere(ref, critere), constats: cs, zones: nbZones };
   });
 }

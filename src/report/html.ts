@@ -6,6 +6,7 @@ const LIBELLES: Record<Statut, string> = {
   AV: 'À vérifier',
   C: 'Conforme',
   NA: 'Non applicable',
+  NT: 'Non testé',
 };
 
 const esc = (s: string) =>
@@ -61,7 +62,7 @@ function page(p: ResultatPage, n: number): string {
   <p><a href="${esc(p.url)}">${esc(p.url)}</a> · analysée le ${new Date(p.date).toLocaleString('fr-FR')}</p>
   <ul class="synthese">
     <li>${badge('NC')} ${compte('NC')}</li><li>${badge('AV')} ${compte('AV')}</li>
-    <li>${badge('C')} ${compte('C')}</li><li>${badge('NA')} ${compte('NA')}</li>
+    <li>${badge('C')} ${compte('C')}</li><li>${badge('NA')} ${compte('NA')}</li><li>${badge('NT')} ${compte('NT')}</li>
   </ul>
   <h3>Critères</h3>
   <table>
@@ -74,7 +75,7 @@ function page(p: ResultatPage, n: number): string {
 </section>`;
 }
 
-const RANG: Record<Statut, number> = { NC: 0, AV: 1, C: 2, NA: 3 };
+const RANG: Record<Statut, number> = { NC: 0, AV: 1, C: 2, NA: 3, NT: 4 };
 const ordre = (a: ResultatCritere, b: ResultatCritere) => RANG[a.statut] - RANG[b.statut];
 
 export function rapportHtml(audit: ResultatAudit): string {
@@ -94,6 +95,7 @@ export function rapportHtml(audit: ResultatAudit): string {
   .statut-AV { background: #fff2cc; color: #5c4400; border: 1px solid #5c4400; }
   .statut-C { background: #e0f5e0; color: #145214; border: 1px solid #145214; }
   .statut-NA { background: #eee; color: #333; border: 1px solid #555; }
+  .statut-NT { background: #fff; color: #333; border: 1px dashed #555; }
   .synthese { display: flex; gap: 1.5rem; list-style: none; padding: 0; }
   .capture { max-width: 100%; max-height: 240px; border: 2px dashed #8a0000; display: block; }
   figure { margin: .5rem 0; }

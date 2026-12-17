@@ -29,6 +29,7 @@ export const LIBELLES_STATUT: Record<Statut, string> = {
   AV: 'À vérifier',
   C: 'Conforme',
   NA: 'Non applicable',
+  NT: 'Non testé',
 };
 export const LIBELLES_NATURE: Record<Exclude<Nature, ''>, string> = {
   decorative: 'Décorative',
@@ -124,4 +125,45 @@ export function csvZones(zones: ZoneManuelle[], q: QualificationPage): string {
     ];
   });
   return versCsv([entete, ...lignes]);
+}
+
+/** Taux de conformité RGAA : critères conformes / (conformes + non conformes), sur les statuts finaux. */
+export function tauxConformite(statuts: Statut[]): number | undefined {
+  const c = statuts.filter((s) => s === 'C').length;
+  const nc = statuts.filter((s) => s === 'NC').length;
+  return c + nc ? Math.round((c / (c + nc)) * 1000) / 10 : undefined;
+}
+
+/** La grille officielle n'accepte que C, NC, NA et NT : « à vérifier » n'est pas tranché, donc NT. */
+const STATUT_GRILLE: Record<Statut, string> = { C: 'C', NC: 'NC', NA: 'NA', NT: 'NT', AV: 'NT' };
+
+const cellule = (v: string) => v.replace(/[\t\r\n]+/g, ' ').trim();
+
+/**
+ * Bloc à coller dans la grille d'audit officielle du RGAA (kit d'audit de la DINUM), onglet de la page
+ * (P01, P02…), cellule D4 : une ligne par critère, dans l'ordre du référentiel, avec les colonnes
+ * Statut, Dérogation (toujours « N ») et Modifications à apporter. Les colonnes Thématique, Critère
+ * et Recommandation de la grille, calculées par des formules, ne sont pas écrasées.
+ */
+export function grilleAudit(criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage): string {
+  const cles = clesDesZones(zones);
+  return criteres
+    .map((c) => {
+      const final = statutFinal(c, q);
+      const anomalies = new Map<string, number>();
+      for (const k of c.constats.filter((k) => k.statut === 'NC')) {
+        anomalies.set(k.message, (anomalies.get(k.message) ?? 0) + Math.max(1, k.elements.length));
+      }
+      const notes = [
+        q.criteres[c.id]?.note,
+        ...zones
+          .map((z, i) => ({ z, qz: q.zones[cles[i]] }))
+          .filter(({ z, qz }) => z.criteres.includes(c.id) && qz?.verdict === 'NC' && qz.note)
+          .map(({ qz }) => qz!.note),
+      ].filter(Boolean) as string[];
+      // Les anomalies automatiques ne sont reprises que si le critère reste non conforme.
+      const auto = final === 'NC' ? [...anomalies].map(([m, n]) => (n > 1 ? `${m} (${n})` : m)) : [];
+      return [STATUT_GRILLE[final], 'N', cellule([...notes, ...auto].join(' ; '))].join('\t');
+    })
+    .join('\r\n');
 }

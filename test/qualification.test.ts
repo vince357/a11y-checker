@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleDePage, clesDesZones, csvCriteres, csvZones, pageVide, statutFinal } from '../src/coeur/qualification.js';
+import { cleDePage, clesDesZones, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, tauxConformite } from '../src/coeur/qualification.js';
 import type { ResultatCritere, ZoneManuelle } from '../src/types.js';
 
 const zones: ZoneManuelle[] = [
@@ -50,4 +50,18 @@ test('export CSV au format Excel français', () => {
   const z = csvZones(zones, q).slice(1).trim().split('\r\n');
   assert.equal(z.length, 4);
   assert.match(z[1], /Porteuse d’information;Non conforme;/);
+});
+
+test('taux de conformité : C / (C + NC)', () => {
+  assert.equal(tauxConformite(['C', 'C', 'NC', 'NA', 'NT', 'AV']), 66.7);
+  assert.equal(tauxConformite(['NA', 'NT']), undefined);
+});
+
+test('copie pour la grille : AV devient NT, la note de l’auditeur passe en « modifications à apporter »', () => {
+  const q = pageVide('https://a.fr/', 'A');
+  const a = critere('1.1', 'NC');
+  a.constats = [{ critere: '1.1', statut: 'NC', source: 'maison', regle: 'x', message: 'Image sans alt', elements: [{ selecteur: 'a', html: '' }, { selecteur: 'b', html: '' }] }];
+  q.criteres['1.2'] = { statut: '', note: 'Logo\tà\nrevoir' };
+  const texte = grilleAudit([a, critere('1.2', 'AV'), critere('1.3', 'NT')], [], q);
+  assert.equal(texte, 'NC\tN\tImage sans alt (2)\r\nNT\tN\tLogo à revoir\r\nNT\tN\t');
 });

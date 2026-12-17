@@ -12,5 +12,8 @@ La licence MPL-2.0 s'applique fichier par fichier : elle couvre uniquement les f
 pas le reste du projet. Son texte et celui des composants qu'axe-core inclut sont livrés dans chaque
 extension, dossier `licences/`.
 
-Les intitulés des critères proviennent du [RGAA](https://accessibilite.numerique.gouv.fr/), référentiel
-publié par la DINUM. Ce projet n'est ni affilié à la DINUM ni validé par elle.
+Les intitulés des critères et des tests proviennent du [RGAA](https://accessibilite.numerique.gouv.fr/),
+référentiel publié par la DINUM, dans sa version JSON
+([DISIC/RGAA, v4.1/JSON/criteres.json](https://github.com/DISIC/RGAA/blob/master/v4.1/JSON/criteres.json),
+mise à jour du 6 février 2023), réutilisée sous [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+Les textes sont débarrassés de leur balisage Markdown, sans autre modification. Ce projet n'est ni affilié à la DINUM ni validé par elle.

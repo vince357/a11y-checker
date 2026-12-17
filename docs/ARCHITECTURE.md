@@ -25,7 +25,7 @@ navigateur.ts ── Playwright + Chromium headless, attente du rendu JS
    ├─► engines/axe.ts ── axe-core (traduit en français) ─► correspondance-axe.json
    │
    ▼
-agregation.ts ── un statut par critère : NC > AV > C > NA
+agregation.ts ── un statut par critère : NC > AV > C > NA, NT si l'outil ne teste pas le critère
    │
    ▼
 report/html.ts ── rapport HTML autonome et accessible (+ export JSON)
@@ -61,7 +61,8 @@ axe-core et sa traduction française, scripts de page, et tous les référentiel
 | `src/coeur/axe.ts` | Traduction des résultats axe en constats RGAA |
 | `src/coeur/referentiel.ts` | Assemblage et validation d'un référentiel |
 | `extension/src/panneau.ts` | Panneau latéral de l'extension |
-| `src/coeur/qualification.ts` | Qualification de l'auditeur (clés de zones stables) et exports CSV |
+| `src/coeur/qualification.ts` | Qualification de l'auditeur (clés de zones stables), taux de conformité, exports CSV et copie pour la grille d'audit |
+| `scripts/importer-referentiel.ts` | Import des 106 critères et de leurs tests depuis le JSON officiel de la DINUM |
 | `scripts-page/surligneur.js` | Encadrement et focus des éléments dans la page |
 | `src/report/html.ts` | Rapport HTML |
 | `referentiels/` | Critères et correspondances, par version |
@@ -90,8 +91,14 @@ Chaque zone est accompagnée de la capture de l'élément et de son code.
 
 ## Mettre à jour le référentiel
 
-1. Copier `referentiels/rgaa-4.1.2/` en `referentiels/rgaa-<nouvelle>/`.
-2. Mettre à jour `referentiel.json` (critères, intitulés, `urlBase`) et `correspondance-axe.json`.
+`referentiel.json` contient les 106 critères et leurs tests, importés du JSON officiel publié par la DINUM
+([DISIC/RGAA](https://github.com/DISIC/RGAA), Licence Ouverte 2.0) par `scripts/importer-referentiel.ts`.
+Chaque critère porte une `couverture` : `auto`, `partielle`, `manuelle` ou `aucune` (non testé, statut NT).
+Le script conserve les couvertures déjà attribuées.
+
+1. Copier `referentiels/rgaa-4.1.2/` en `referentiels/rgaa-<nouvelle>/`, puis lancer
+   `npx tsx scripts/importer-referentiel.ts <criteres.json> <nouvelle>`.
+2. Mettre à jour `urlBase` et `correspondance-axe.json`.
 3. Ajouter la version dans `referentiels/index.json` et changer `defaut` quand elle devient officielle.
 4. Le chargement vérifie que la correspondance ne vise aucun critère absent de la version.
 

@@ -92,13 +92,34 @@ test('la qualification d’une zone est mémorisée et exportée en CSV', async 
 });
 
 test('la décision sur un critère change la synthèse', async () => {
-  await panneau.locator('#voir-c').check();
-  const critere = panneau.locator('#criteres > li', { hasText: '8.6' });
-  await critere.locator('summary').click();
+  const critere = panneau.locator('#criteres li[data-statut]', { hasText: '8.6 Pour chaque' });
+  await critere.locator(':scope > details > summary').click();
   await critere.getByRole('radio', { name: 'Conforme', exact: true }).check();
   assert.equal(await critere.getAttribute('data-statut'), 'C');
-  assert.match((await critere.locator('summary').textContent()) ?? '', /auto : À vérifier/);
+  assert.match((await critere.locator(':scope > details > summary').textContent()) ?? '', /auto : À vérifier/);
   await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-qualification.png'), fullPage: true }).catch(() => undefined);
+});
+
+test('les 106 critères sont affichés par thématique, filtrables, et copiables pour la grille', async () => {
+  assert.equal(await panneau.locator('#criteres li[data-statut]').count(), 106);
+  assert.equal(await panneau.locator('#navigation-liste > li').count(), 13);
+  assert.match((await panneau.locator('#taux').textContent()) ?? '', /Taux de conformité : [\d,]+ %/);
+  // Masquer les non testés
+  await panneau.getByRole('checkbox', { name: 'Non testé' }).uncheck();
+  assert.equal(await panneau.locator('#criteres li[data-statut="NT"]:visible').count(), 0);
+  await panneau.getByRole('checkbox', { name: 'Non testé' }).check();
+  assert.ok((await panneau.locator('#criteres li[data-statut="NT"]:visible').count()) > 50);
+  // Copie pour la grille : une ligne par critère, Statut / Dérogation / Modifications
+  await contexte.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await panneau.getByRole('button', { name: 'Copier pour la grille d’audit' }).click();
+  await panneau.getByText(/Résultats des 106 critères copiés|Copie refusée/).waitFor();
+  const texte = await panneau.evaluate(async () =>
+    (document.getElementById('presse-papiers') as HTMLTextAreaElement).value || navigator.clipboard.readText(),
+  );
+  const lignes = texte.split('\r\n');
+  assert.equal(lignes.length, 106);
+  assert.match(lignes[0], /^NC\tN\t.+/, '1.1 non conforme, avec l’anomalie');
+  assert.ok(lignes.every((l) => /^(C|NC|NA|NT)\tN\t/.test(l)));
 });
 
 test('« Encadrer toutes les zones » numérote les zones', async () => {

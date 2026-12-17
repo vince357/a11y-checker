@@ -1,13 +1,19 @@
-/** Statuts RGAA : Conforme, Non conforme, Non applicable, À vérifier manuellement. */
-export type Statut = 'C' | 'NC' | 'NA' | 'AV';
+/**
+ * Statuts RGAA : Conforme, Non conforme, Non applicable, À vérifier (l'outil a repéré des éléments
+ * à examiner) et Non testé (critère hors du champ de l'outil, à traiter entièrement à la main).
+ */
+export type Statut = 'C' | 'NC' | 'NA' | 'AV' | 'NT';
 
-export type Couverture = 'auto' | 'partielle' | 'manuelle';
+/** auto : un test suffit à conclure ; partielle : prouve une NC, pas la conformité ; manuelle : repérage ; aucune : non testé. */
+export type Couverture = 'auto' | 'partielle' | 'manuelle' | 'aucune';
 
 export interface Critere {
   id: string;
   theme: string;
   titre: string;
   couverture: Couverture;
+  /** Tests officiels du critère : identifiant (ex. « 1.1.1 ») -> énoncé. */
+  tests?: Record<string, string>;
 }
 
 export interface Referentiel {

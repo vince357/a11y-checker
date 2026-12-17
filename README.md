@@ -52,7 +52,11 @@ dans les détails de l'extension.
   de développement, **à gauche, à droite, en bas** ou dans une fenêtre séparée. Il ajoute un bouton
   **Inspecter** qui ouvre l'élément dans l'inspecteur.
 
-L'onglet des outils de développement est le plus confortable : thématiques à gauche, critères à droite.
+L'onglet des outils de développement, **ancré en bas**, est le plus confortable : thématiques à
+gauche, tableau des critères au centre, détail du critère choisi à droite (décision, anomalies avec
+bouton **Montrer**, zones à qualifier, personnes impactées, tests officiels). Pour l'ancrer en bas :
+menu ⋮ des outils de développement → « Position d'ancrage ». Charte claire : vert pour conforme,
+rouge pour non conforme, orange pour à vérifier.
 
 Cliquez sur **Analyser cet onglet**. Les **106 critères** du RGAA s'affichent par thématique, chacun
 avec ses tests officiels et l'un de ces statuts : non conforme, à vérifier (l'outil a repéré des
@@ -70,7 +74,7 @@ chacune de vos décisions. Chaque anomalie et chaque zone a un bouton **Montrer*
 
 Trois boutons, en haut du panneau et dans les critères concernés :
 
-- **Désactiver les styles** (10.2, 10.3) : retire feuilles de style et styles en ligne, pour vérifier
+- **Désactiver les CSS** (10.2, 10.3) : retire feuilles de style et styles en ligne, pour vérifier
   que l'information reste présente et compréhensible ; un second clic les rétablit ;
 - **Zoom 200 %** (10.4) : zoome l'onglet audité à 200 %, puis le ramène à 100 % ;
 - **Ordre de tabulation** (12.8) : numérote dans la page chaque élément focalisable dans l'ordre où

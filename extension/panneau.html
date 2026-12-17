@@ -6,51 +6,74 @@
 <link rel="stylesheet" href="panneau.css">
 </head>
 <body>
-<header>
-  <h1>Pré-audit RGAA <span id="version"></span></h1>
-  <div class="actions">
+<header class="entete">
+  <div class="barre">
+    <h1>Pré-audit RGAA <span id="version" class="version"></span></h1>
     <button type="button" id="analyser">Analyser cet onglet</button>
-    <button type="button" id="effacer" class="secondaire" hidden>Effacer les cadres</button>
-  </div>
-  <div class="actions outils" role="group" aria-label="Outils de l’auditeur">
-    <button type="button" id="outil-styles" class="secondaire" aria-pressed="false" data-outil="styles">Désactiver les styles (10.2, 10.3)</button>
-    <button type="button" id="outil-zoom" class="secondaire" aria-pressed="false" data-outil="zoom">Zoom 200 % (10.4)</button>
-    <button type="button" id="outil-tabulation" class="secondaire" aria-pressed="false" data-outil="tabulation">Ordre de tabulation (12.8)</button>
-  </div>
-  <p id="etat" role="status" aria-live="polite"></p>
-</header>
-<main id="resultats" hidden>
-  <p id="page" class="page"></p>
-  <p id="taux" class="taux"></p>
-  <ul id="synthese" class="synthese" aria-label="Synthèse (vos décisions comprises)"></ul>
-  <p id="avancement" class="avancement"></p>
-  <div class="actions" role="group" aria-label="Exporter">
-    <button type="button" id="copier-grille">Copier pour la grille d’audit</button>
-    <button type="button" id="export-criteres" class="secondaire">Exporter les critères (CSV)</button>
-    <button type="button" id="export-zones" class="secondaire">Exporter les zones (CSV)</button>
+    <div class="groupe" role="group" aria-label="Outils de l’auditeur">
+      <button type="button" id="outil-styles" class="secondaire" aria-pressed="false" data-outil="styles" title="Critères 10.2 et 10.3">Désactiver les CSS</button>
+      <button type="button" id="outil-zoom" class="secondaire" aria-pressed="false" data-outil="zoom" title="Critère 10.4">Zoom 200 %</button>
+      <button type="button" id="outil-tabulation" class="secondaire" aria-pressed="false" data-outil="tabulation" title="Critère 12.8">Ordre de tabulation</button>
+      <button type="button" id="effacer" class="secondaire" hidden>Effacer les cadres</button>
+    </div>
+    <div class="groupe export" role="group" aria-label="Exporter" hidden id="exports">
+      <button type="button" id="copier-grille">Copier pour la grille d’audit</button>
+      <button type="button" id="export-criteres" class="secondaire">CSV critères</button>
+      <button type="button" id="export-zones" class="secondaire">CSV zones</button>
+    </div>
+    <p id="etat" class="etat" role="status" aria-live="polite"></p>
   </div>
   <label for="presse-papiers" class="visuellement-cache">Résultats à coller dans la grille d’audit</label>
-  <textarea id="presse-papiers" rows="4" hidden readonly></textarea>
-  <fieldset id="filtres" class="filtres"></fieldset>
-  <fieldset id="filtres-verif" class="filtres"></fieldset>
+  <textarea id="presse-papiers" rows="3" hidden readonly></textarea>
+</header>
+<main id="resultats" hidden>
+  <div class="synthese">
+    <div class="ligne">
+      <p id="taux" class="taux"></p>
+      <p class="page" id="page"></p>
+      <p id="avancement" class="avancement"></p>
+    </div>
+    <div class="ligne">
+      <fieldset id="filtres" class="puces"></fieldset>
+      <fieldset id="filtres-verif" class="puces"></fieldset>
+    </div>
+  </div>
   <div class="disposition">
-    <nav aria-label="Thématiques" class="navigation">
+    <nav aria-label="Thématiques" class="navigation colonne">
+      <h2 class="titre-colonne">Thématiques</h2>
       <ol id="navigation-liste"></ol>
     </nav>
-    <div class="contenu">
-      <section aria-labelledby="titre-criteres">
-        <h2 id="titre-criteres">Critères</h2>
-        <div id="criteres"></div>
-      </section>
-      <section aria-labelledby="titre-zones">
-        <h2 id="titre-zones">Zones à examiner <span id="nb-zones"></span></h2>
-        <button type="button" id="tout-zones" class="secondaire">Encadrer toutes les zones</button>
+    <div class="colonne principale">
+      <div role="tablist" aria-label="Résultats" class="onglets">
+        <button type="button" role="tab" id="onglet-criteres" aria-controls="panneau-criteres" aria-selected="true">Critères</button>
+        <button type="button" role="tab" id="onglet-zones" aria-controls="panneau-zones" aria-selected="false" tabindex="-1">Zones à examiner <span id="nb-zones"></span></button>
+      </div>
+      <div role="tabpanel" id="panneau-criteres" aria-labelledby="onglet-criteres">
+        <table class="tableau" id="criteres">
+          <caption class="visuellement-cache">Critères du RGAA, regroupés par thématique</caption>
+          <thead>
+            <tr>
+              <th scope="col">Critère</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Intitulé</th>
+              <th scope="col">Vérification</th>
+              <th scope="col"><abbr title="Éléments en anomalie (non conformes ou à vérifier)">Éléments</abbr></th>
+              <th scope="col">Zones</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+      <div role="tabpanel" id="panneau-zones" aria-labelledby="onglet-zones" hidden>
+        <p><button type="button" id="tout-zones" class="secondaire">Encadrer toutes les zones</button></p>
         <ol id="zones" class="liste"></ol>
-      </section>
+      </div>
       <p><button type="button" id="oublier" class="secondaire">Effacer ma qualification de cette page</button></p>
       <p class="avertissement">Première passe automatique : elle ne remplace pas un audit.
         Intitulés et tests des critères : <a href="https://github.com/DISIC/RGAA" target="_blank" rel="noopener">RGAA, DINUM</a>, Licence Ouverte 2.0.</p>
     </div>
+    <aside id="detail" class="colonne detail" aria-label="Détail du critère" tabindex="-1">
+      <p class="consigne">Choisissez un critère dans le tableau pour afficher ses anomalies, ses tests et votre décision.</p>
+    </aside>
   </div>
 </main>
 <script src="panneau.js"></script>

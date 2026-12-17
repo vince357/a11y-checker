@@ -50,7 +50,8 @@ test('analyse l’onglet et affiche les non-conformités', async () => {
 });
 
 test('« Montrer » encadre l’élément dans la page', async () => {
-  await panneau.locator('li[data-statut="NC"] summary', { hasText: '2.1' }).click();
+  await panneau.getByRole('button', { name: 'Critère 2.1 : afficher le détail' }).click();
+  assert.equal(await panneau.locator('tr[data-critere="2.1"]').getAttribute('data-statut'), 'NC');
   await panneau.getByRole('button', { name: /Montrer l’élément 1 dans la page : 2\.1/ }).first().click();
   await page.locator('[data-a11yc-calque]').first().waitFor({ state: 'attached' });
   assert.equal(await page.locator('[data-a11yc-calque]').count(), 1);
@@ -69,6 +70,7 @@ test('le lien vers le RGAA s’ouvre dans un nouvel onglet sans quitter la page 
 });
 
 test('la qualification d’une zone est mémorisée et exportée en CSV', async () => {
+  await panneau.getByRole('tab', { name: /Zones à examiner/ }).click();
   const zone = panneau.locator('#zones > li').nth(1); // première image
   await zone.getByRole('radio', { name: 'Porteuse d’information' }).check();
   await zone.getByRole('radio', { name: 'Non conforme' }).check();
@@ -84,7 +86,7 @@ test('la qualification d’une zone est mémorisée et exportée en CSV', async 
   assert.equal(await zone2.getByRole('textbox').inputValue(), 'Graphique : alternative à fournir');
 
   const telechargement = panneau.waitForEvent('download');
-  await panneau.getByRole('button', { name: 'Exporter les zones (CSV)' }).click();
+  await panneau.getByRole('button', { name: 'CSV zones' }).click();
   const fichier = await telechargement;
   assert.match(fichier.suggestedFilename(), /^rgaa-127-0-0-1-zones-\d{4}-\d{2}-\d{2}\.csv$/);
   const contenu = await readFile(await fichier.path(), 'utf8');
@@ -92,23 +94,24 @@ test('la qualification d’une zone est mémorisée et exportée en CSV', async 
 });
 
 test('la décision sur un critère change la synthèse', async () => {
-  const critere = panneau.locator('#criteres li[data-statut]', { hasText: /8\.6 .*Pour chaque/ });
-  await critere.locator(':scope > details > summary').click();
-  await critere.getByRole('radio', { name: 'Conforme', exact: true }).check();
-  assert.equal(await critere.getAttribute('data-statut'), 'C');
-  assert.match((await critere.locator(':scope > details > summary').textContent()) ?? '', /auto : À vérifier/);
+  await panneau.getByRole('tab', { name: 'Critères' }).click();
+  const ligne = panneau.locator('tr[data-critere="8.6"]');
+  await panneau.getByRole('button', { name: 'Critère 8.6 : afficher le détail' }).click();
+  await panneau.getByRole('group', { name: 'Votre décision pour le critère 8.6' }).getByRole('radio', { name: 'Conforme', exact: true }).check();
+  assert.equal(await ligne.getAttribute('data-statut'), 'C');
+  assert.match((await ligne.locator('[data-statut-de]').textContent()) ?? '', /auto : À vérifier/);
   await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-qualification.png'), fullPage: true }).catch(() => undefined);
 });
 
 test('les 106 critères sont affichés par thématique, filtrables, et copiables pour la grille', async () => {
-  assert.equal(await panneau.locator('#criteres li[data-statut]').count(), 106);
+  assert.equal(await panneau.locator('#criteres tr[data-critere]').count(), 106);
   assert.equal(await panneau.locator('#navigation-liste > li').count(), 13);
   assert.match((await panneau.locator('#taux').textContent()) ?? '', /Taux de conformité : [\d,]+ %/);
   // Masquer les non testés
   await panneau.getByRole('checkbox', { name: 'Non testé' }).uncheck();
-  assert.equal(await panneau.locator('#criteres li[data-statut="NT"]:visible').count(), 0);
+  assert.equal(await panneau.locator('#criteres tr[data-statut="NT"]:visible').count(), 0);
   await panneau.getByRole('checkbox', { name: 'Non testé' }).check();
-  assert.ok((await panneau.locator('#criteres li[data-statut="NT"]:visible').count()) > 50);
+  assert.ok((await panneau.locator('#criteres tr[data-statut="NT"]:visible').count()) > 50);
   // Copie pour la grille : une ligne par critère, Statut / Dérogation / Modifications
   await contexte.grantPermissions(['clipboard-read', 'clipboard-write']);
   await panneau.getByRole('button', { name: 'Copier pour la grille d’audit' }).click();
@@ -123,45 +126,52 @@ test('les 106 critères sont affichés par thématique, filtrables, et copiables
 });
 
 test('« Encadrer toutes les zones » numérote les zones', async () => {
+  await panneau.getByRole('tab', { name: /Zones à examiner/ }).click();
   await panneau.getByRole('button', { name: 'Encadrer toutes les zones' }).click();
   await panneau.getByText(/élément\(s\) encadré\(s\)/).waitFor();
   assert.ok((await page.locator('[data-a11yc-calque]').count()) >= 4);
   await page.screenshot({ path: path.join(racine, 'rapports', 'extension-page.png'), fullPage: true }).catch(() => undefined);
-  await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-panneau.png'), fullPage: true }).catch(() => undefined);
+  await panneau.getByRole('tab', { name: 'Critères' }).click();
 });
 
 test('le critère affiche les personnes impactées et le type de vérification', async () => {
-  const critere = panneau.locator('#criteres li[data-statut]', { hasText: /2\.1 .*Chaque cadre/ });
-  await critere.locator(':scope > details > summary').click();
+  await panneau.getByRole('button', { name: 'Critère 2.1 : afficher le détail' }).click();
+  const critere = panneau.locator('#detail');
   await critere.getByText('Personnes impactées :').waitFor();
   assert.match((await critere.locator('.impact').textContent()) ?? '', /lecteur d'écran/);
   assert.match((await critere.locator('.verif-detail').textContent()) ?? '', /Automatique/);
-  await critere.screenshot({ path: path.join(racine, 'rapports', 'extension-critere.png') }).catch(() => undefined);
+  // Vue « outils de développement ancrés en bas » : large et peu haute.
+  await panneau.setViewportSize({ width: 1440, height: 420 });
+  await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-panneau.png') }).catch(() => undefined);
+  // Vue « panneau latéral » : étroite.
+  await panneau.setViewportSize({ width: 420, height: 900 });
+  await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-etroit.png') }).catch(() => undefined);
+  await panneau.setViewportSize({ width: 1280, height: 720 });
 });
 
 test('outils de l’auditeur : styles, ordre de tabulation, zoom', async () => {
   const fond = () => page.evaluate(() => getComputedStyle(document.querySelector('.bandeau')!).backgroundImage);
   assert.notEqual(await fond(), 'none');
-  await panneau.getByRole('button', { name: 'Désactiver les styles (10.2, 10.3)' }).click();
+  await panneau.getByRole('button', { name: 'Désactiver les CSS' }).click();
   await panneau.getByText(/Styles de la page désactivés/).waitFor();
   assert.equal(await fond(), 'none');
-  await panneau.getByRole('button', { name: 'Désactiver les styles (10.2, 10.3)' }).click();
+  await panneau.getByRole('button', { name: 'Désactiver les CSS' }).click();
   await panneau.getByText(/Styles de la page rétablis/).waitFor();
   assert.notEqual(await fond(), 'none');
 
-  await panneau.getByRole('button', { name: 'Ordre de tabulation (12.8)' }).click();
+  await panneau.getByRole('button', { name: 'Ordre de tabulation' }).click();
   await panneau.getByText(/éléments numérotés dans l’ordre de tabulation/).waitFor();
   assert.ok((await page.locator('div[data-a11yc-tab]').count()) >= 4, 'lien, cadre, champ, bouton');
-  assert.equal(await panneau.getByRole('button', { name: 'Ordre de tabulation (12.8)' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await panneau.getByRole('button', { name: 'Ordre de tabulation' }).getAttribute('aria-pressed'), 'true');
   await page.screenshot({ path: path.join(racine, 'rapports', 'extension-tabulation.png') }).catch(() => undefined);
-  await panneau.getByRole('button', { name: 'Ordre de tabulation (12.8)' }).click();
+  await panneau.getByRole('button', { name: 'Ordre de tabulation' }).click();
   await panneau.getByText(/Ordre de tabulation masqué/).waitFor();
   assert.equal(await page.locator('[data-a11yc-tab]').count(), 0);
 
-  await panneau.getByRole('button', { name: 'Zoom 200 % (10.4)' }).click();
+  await panneau.getByRole('button', { name: 'Zoom 200 %' }).click();
   await panneau.getByText(/Page zoomée à 200 %|Outil indisponible/).waitFor();
   const message = (await panneau.locator('#etat').textContent()) ?? '';
   assert.match(message, /zoomée à 200 %/, message);
-  await panneau.getByRole('button', { name: 'Zoom 200 % (10.4)' }).click();
+  await panneau.getByRole('button', { name: 'Zoom 200 %' }).click();
   await panneau.getByText(/Zoom rétabli/).waitFor();
 });

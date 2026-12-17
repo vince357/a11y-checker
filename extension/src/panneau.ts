@@ -192,23 +192,29 @@ function champNote(valeur: string, libelle: string, surSaisie: (v: string) => vo
 
 const OPTIONS_VERDICT: [Verdict, string][] = [['', 'Non tranché'], ['C', 'Conforme'], ['NC', 'Non conforme'], ['NA', 'Non applicable']];
 
-function blocDecisionCritere(c: ResultatCritere, resume: HTMLElement): HTMLElement {
+/** Critère affiché dans le panneau de détail, s'il y en a un. */
+let critereOuvert: string | undefined;
+
+/** Met à jour la ligne du tableau (et l'en-tête du détail) après une décision de l'auditeur. */
+function majLigne(c: ResultatCritere) {
+  const final = statutFinal(c, qualif);
+  const auto = qualif.criteres[c.id]?.statut && qualif.criteres[c.id].statut !== c.statut ? ` (auto : ${LIBELLES[c.statut]})` : '';
+  for (const cible of Array.from(document.querySelectorAll<HTMLElement>(`[data-statut-de="${c.id}"]`))) {
+    cible.replaceChildren(badge(final), auto ? h('span', { class: 'auto' }, auto) : '');
+  }
+  const tr = document.querySelector<HTMLElement>(`tr[data-critere="${c.id}"]`);
+  if (tr) tr.dataset.statut = final;
+}
+
+function blocDecisionCritere(c: ResultatCritere): HTMLElement {
   const q = (qualif.criteres[c.id] ??= { statut: '', note: '' });
-  const maj = () => {
-    const final = statutFinal(c, qualif);
-    resume.querySelector('.statut')?.replaceWith(badge(final));
-    resume.querySelector('.auto')?.remove();
-    if (q.statut && q.statut !== c.statut) resume.append(h('span', { class: 'auto' }, ` (auto : ${LIBELLES[c.statut]})`));
-    (resume.closest('li') as HTMLElement).dataset.statut = final;
-    majSynthese();
-  };
-  maj();
   return h(
     'div',
     { class: 'decision' },
     groupeRadio(`Votre décision pour le critère ${c.id}`, OPTIONS_VERDICT, q.statut, (v) => {
       q.statut = v;
-      maj();
+      majLigne(c);
+      majSynthese();
       enregistrer();
     }),
     champNote(q.note, `Note sur le critère ${c.id}`, (v) => {
@@ -272,19 +278,26 @@ async function basculerOutil(outil: Outil) {
 function majSynthese() {
   if (!analyse) return;
   const finals = analyse.criteres.map((c) => statutFinal(c, qualif));
-  $('synthese').replaceChildren(...STATUTS.map((s) => h('li', {}, badge(s), ` ${finals.filter((f) => f === s).length}`)));
+  for (const s of STATUTS) {
+    const compte = document.querySelector(`#filtres [data-compte="${s}"]`);
+    if (compte) compte.textContent = String(finals.filter((f) => f === s).length);
+  }
   const taux = tauxConformite(finals);
   const restants = finals.filter((f) => f === 'AV' || f === 'NT').length;
-  $('taux').textContent =
-    taux === undefined
-      ? 'Taux de conformité : pas encore de critère conforme ou non conforme.'
-      : `Taux de conformité : ${taux.toLocaleString('fr-FR')} %` +
-        (restants ? ` (provisoire : ${restants} critère(s) encore à vérifier ou non testé(s))` : '');
+  $('taux').replaceChildren(
+    ...(taux === undefined
+      ? ['Taux de conformité : pas encore de critère conforme ou non conforme.']
+      : [
+          'Taux de conformité : ',
+          h('strong', {}, `${taux.toLocaleString('fr-FR')} %`),
+          restants ? h('span', { class: 'provisoire' }, ` provisoire, ${restants} critère(s) encore à vérifier ou non testé(s)`) : '',
+        ]),
+  );
   majNavigation();
   filtrer();
 }
 
-/** Navigation par thématique, avec le nombre de critères non conformes et restant à traiter. */
+/** Navigation par thématique : critères non conformes et nombre de critères tranchés. */
 function majNavigation() {
   if (!analyse) return;
   const themes = [...new Set(analyse.criteres.map((c) => c.theme))];
@@ -292,16 +305,21 @@ function majNavigation() {
     ...themes.map((t, i) => {
       const finals = analyse!.criteres.filter((c) => c.theme === t).map((c) => statutFinal(c, qualif));
       const nc = finals.filter((f) => f === 'NC').length;
-      const reste = finals.filter((f) => f === 'AV' || f === 'NT').length;
+      const tranches = finals.filter((f) => f === 'C' || f === 'NC' || f === 'NA').length;
       const a = h('a', { href: `#theme-${i + 1}` }, `${i + 1}. ${t}`);
       a.addEventListener('click', (e) => {
         e.preventDefault();
         const cible = document.getElementById(`theme-${i + 1}`)!;
         cible.scrollIntoView({ block: 'start' });
-        cible.focus({ preventScroll: true });
+        cible.querySelector<HTMLElement>('th')?.focus({ preventScroll: true });
       });
-      const compte = [nc ? `${nc} NC` : '', reste ? `${reste} à traiter` : ''].filter(Boolean).join(', ');
-      return h('li', {}, a, compte ? h('span', { class: 'compte' }, ` ${compte}`) : null);
+      return h(
+        'li',
+        {},
+        a,
+        h('span', { class: 'compte' }, ` ${tranches}/${finals.length}`),
+        nc ? h('span', { class: 'compte-nc' }, ` ${nc} NC`) : null,
+      );
     }),
   );
 }
@@ -333,45 +351,63 @@ function nomFichier(suffixe: string): string {
 function blocConstat(c: Constat): HTMLElement {
   const bloc = h(
     'div',
-    { class: 'constat' },
-    badge(c.statut),
-    ' ',
-    c.message,
-    ' ',
-    h('span', { class: 'source' }, `(${c.source} : ${c.regle})`),
+    { class: `constat constat-${c.statut}` },
+    h('p', {}, badge(c.statut), ' ', c.message, ' ', h('span', { class: 'source' }, `(${c.source} : ${c.regle})`)),
   );
   c.elements.slice(0, 50).forEach((el, i) => bloc.append(ligneElement(el, `${c.critere} ${c.message}`, c.statut, i + 1)));
   if (c.elements.length > 50) bloc.append(h('p', {}, `… et ${c.elements.length - 50} autre(s).`));
   return bloc;
 }
 
-function blocCritere(c: ResultatCritere): HTMLElement {
-  const anomalies = c.constats.filter((k) => k.statut === 'NC' || k.statut === 'AV');
-  const resume = h(
-    'summary',
-    {},
-    badge(c.statut),
-    ' ',
-    h('strong', {}, c.id),
-    ' ',
-    h('span', { class: `verif verif-${c.couverture}`, title: VERIFICATION[c.couverture].detail }, VERIFICATION[c.couverture].libelle),
-    ' ',
-    c.titre,
-    c.zones ? ` (${c.zones} zone(s))` : '',
+const anomaliesDe = (c: ResultatCritere) => c.constats.filter((k) => k.statut === 'NC' || k.statut === 'AV');
+
+/** Une ligne du tableau des critères. Le bouton du numéro ouvre le détail à droite. */
+function ligneCritere(c: ResultatCritere): HTMLTableRowElement {
+  const nbElements = anomaliesDe(c).reduce((n, k) => n + Math.max(1, k.elements.length), 0);
+  const ouvrir = h('button', { type: 'button', class: 'ouvrir', 'aria-controls': 'detail', 'aria-label': `Critère ${c.id} : afficher le détail` }, c.id);
+  ouvrir.addEventListener('click', () => afficherDetail(c));
+  const tr = h(
+    'tr',
+    { 'data-critere': c.id, 'data-statut': statutFinal(c, qualif), 'data-verif': c.couverture },
+    h('th', { scope: 'row' }, ouvrir),
+    h('td', { 'data-statut-de': c.id }),
+    h('td', { class: 'intitule' }, c.titre),
+    h('td', {}, h('span', { class: `verif verif-${c.couverture}`, title: VERIFICATION[c.couverture].detail }, VERIFICATION[c.couverture].libelle)),
+    h('td', { class: 'nombre' }, nbElements ? String(nbElements) : ''),
+    h('td', { class: 'nombre' }, c.zones ? String(c.zones) : ''),
   );
-  const details = h('details', {}, resume);
-  const li = h('li', { 'data-statut': c.statut, 'data-verif': c.couverture }, details);
-  details.append(h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail));
-  details.append(blocDecisionCritere(c, resume));
-  details.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
+  tr.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('button, a')) afficherDetail(c);
+  });
+  return tr;
+}
+
+/** Détail d'un critère, dans la colonne de droite : décision, anomalies, zones, impact, tests. */
+function afficherDetail(c: ResultatCritere) {
+  critereOuvert = c.id;
+  for (const tr of Array.from(document.querySelectorAll<HTMLElement>('#criteres tr[data-critere]'))) {
+    const choisi = tr.dataset.critere === c.id;
+    tr.classList.toggle('choisi', choisi);
+    tr.querySelector('.ouvrir')?.setAttribute('aria-expanded', String(choisi));
+  }
+  const detail = $('detail');
+  const titre = h('h2', { id: 'titre-detail', tabindex: '-1' }, `Critère ${c.id}`);
+  const anomalies = anomaliesDe(c);
+  detail.replaceChildren(
+    h('div', { class: 'entete-detail' }, titre, h('span', { 'data-statut-de': c.id }), h('span', { class: `verif verif-${c.couverture}` }, VERIFICATION[c.couverture].libelle)),
+    h('p', { class: 'intitule-detail' }, c.titre),
+    h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail),
+    blocDecisionCritere(c),
+  );
+  majLigne(c);
   const outil = OUTIL_DU_CRITERE[c.id];
   if (outil) {
-    const b = h('button', { type: 'button', class: 'secondaire' }, $(`outil-${outil}`).textContent ?? '');
+    const b = h('button', { type: 'button', class: 'secondaire' }, `${$(`outil-${outil}`).textContent} (${$(`outil-${outil}`).title.replace(/^Critères? /, '')})`);
     b.addEventListener('click', () => basculerOutil(outil));
-    details.append(h('p', {}, b));
+    detail.append(h('p', {}, b));
   }
   if (c.impact) {
-    details.append(
+    detail.append(
       h(
         'div',
         { class: 'impact' },
@@ -380,39 +416,44 @@ function blocCritere(c: ResultatCritere): HTMLElement {
       ),
     );
   }
-  if (c.tests && Object.keys(c.tests).length) {
-    const liste = h('ul', { class: 'tests' });
-    for (const [n, texte] of Object.entries(c.tests)) liste.append(h('li', {}, h('strong', {}, `Test ${n}`), ' ', h('span', { class: 'texte-test' }, texte)));
-    details.append(h('details', { class: 'tests-officiels' }, h('summary', {}, `Tests officiels (${Object.keys(c.tests).length})`), liste));
-  }
   const elements = anomalies.flatMap((k) => k.elements.map((e) => ({ selecteur: e.selecteur, libelle: `${c.id} ${k.message}`, type: k.statut })));
   if (elements.length > 1) {
     const tout = h('button', { type: 'button', class: 'secondaire' }, `Encadrer les ${elements.length} éléments`);
     tout.addEventListener('click', () => toutMontrer(elements));
-    details.append(tout);
+    detail.append(h('p', {}, tout));
   }
-  anomalies.forEach((k) => details.append(blocConstat(k)));
-  if (!anomalies.length) {
+  anomalies.forEach((k) => detail.append(blocConstat(k)));
+  const zones = analyse!.zones.map((z, i) => ({ z, i })).filter(({ z }) => z.criteres.includes(c.id));
+  if (zones.length) {
+    detail.append(h('h3', {}, `Zones à examiner (${zones.length})`), h('ol', { class: 'liste' }, ...zones.map(({ z, i }) => blocZone(z, i))));
+  }
+  if (!anomalies.length && !zones.length) {
     const texte =
       c.statut === 'NT'
         ? c.couverture === 'nc-seulement'
           ? 'Aucune non-conformité détectée automatiquement, mais l’outil ne peut pas conclure : à vérifier à la main.'
           : 'Critère non testé par l’outil : à vérifier entièrement à la main.'
-        : c.zones
-          ? 'Voir les zones à examiner ci-dessous.'
-          : 'Aucune anomalie détectée automatiquement.';
-    details.append(h('p', {}, texte));
+        : 'Aucune anomalie détectée automatiquement.';
+    detail.append(h('p', {}, texte));
   }
-  return li;
+  if (c.tests && Object.keys(c.tests).length) {
+    const liste = h('ul', { class: 'tests' });
+    for (const [n, texte] of Object.entries(c.tests)) liste.append(h('li', {}, h('strong', { class: 'numero-test' }, n), ' ', h('span', { class: 'texte-test' }, texte)));
+    detail.append(h('details', { class: 'tests-officiels' }, h('summary', {}, `Tests officiels (${Object.keys(c.tests).length})`), liste));
+  }
+  detail.append(h('p', {}, lienExterne(c.lien, `Critère ${c.id} sur le site du RGAA (nouvel onglet)`)));
+  detail.scrollTop = 0;
+  // En vue large, le détail est à côté du tableau ; en vue étroite, dessous : on y descend.
+  titre.focus({ preventScroll: !matchMedia('(max-width: 899px)').matches });
 }
 
 function blocZone(z: ZoneManuelle, i: number): HTMLElement {
   const libelle = `Zone ${i + 1} · ${z.criteres.join(', ')}`;
   const dl = h('dl');
-  for (const [k, v] of Object.entries(z.details)) dl.append(h('dt', {}, k), h('dd', {}, k === 'plan' ? h('pre', {}, v) : v));
+  for (const [k, v] of Object.entries(z.details)) if (v) dl.append(h('dt', {}, k), h('dd', {}, k === 'plan' ? h('pre', {}, v) : v));
   const li = h(
     'li',
-    {},
+    { value: String(i + 1) },
     h('strong', {}, `${z.type} · critère(s) ${z.criteres.join(', ')}`),
     h('p', {}, z.consigne),
     z.element ? ligneElement(z.element, libelle, 'zone', i + 1) : null,
@@ -422,71 +463,102 @@ function blocZone(z: ZoneManuelle, i: number): HTMLElement {
   return li;
 }
 
+function afficherZones() {
+  if (!analyse) return;
+  $('zones').replaceChildren(...analyse.zones.map(blocZone));
+}
+
+/** Onglets Critères / Zones (motif ARIA tablist, flèches gauche et droite). */
+function preparerOnglets() {
+  const onglets = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const choisir = (o: HTMLButtonElement) => {
+    for (const x of onglets) {
+      const actif = x === o;
+      x.setAttribute('aria-selected', String(actif));
+      x.tabIndex = actif ? 0 : -1;
+      $(x.getAttribute('aria-controls')!).hidden = !actif;
+    }
+    if (o.id === 'onglet-zones') afficherZones();
+    else if (critereOuvert) {
+      const c = analyse?.criteres.find((k) => k.id === critereOuvert);
+      if (c) afficherDetail(c);
+    }
+  };
+  for (const [n, o] of onglets.entries()) {
+    o.addEventListener('click', () => choisir(o));
+    o.addEventListener('keydown', (e) => {
+      const pas = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!pas) return;
+      const suivant = onglets[(n + pas + onglets.length) % onglets.length];
+      suivant.focus();
+      choisir(suivant);
+    });
+  }
+}
+
 function afficher(titre: string, url: string, criteres: ResultatCritere[], zones: ZoneManuelle[]) {
   $('resultats').hidden = false;
+  $('exports').hidden = false;
   $('page').textContent = `${titre} — ${url}`;
   const themes = [...new Set(criteres.map((c) => c.theme))];
-  $('criteres').replaceChildren(
+  const tableau = $('criteres');
+  tableau.querySelectorAll('tbody').forEach((t) => t.remove());
+  tableau.append(
     ...themes.map((t, i) =>
       h(
-        'section',
-        { id: `theme-${i + 1}`, class: 'theme', 'aria-labelledby': `titre-theme-${i + 1}`, tabindex: '-1' },
-        h('h3', { id: `titre-theme-${i + 1}` }, `${i + 1}. ${t}`),
-        h('ul', { class: 'liste' }, ...criteres.filter((c) => c.theme === t).map(blocCritere)),
+        'tbody',
+        { id: `theme-${i + 1}`, class: 'theme' },
+        h('tr', { class: 'ligne-theme' }, h('th', { colspan: '6', scope: 'colgroup', tabindex: '-1' }, `${i + 1}. ${t}`)),
+        ...criteres.filter((c) => c.theme === t).map(ligneCritere),
       ),
     ),
   );
-  $('zones').replaceChildren(...zones.map(blocZone));
+  for (const c of criteres) majLigne(c);
   $('nb-zones').textContent = `(${zones.length})`;
+  afficherZones();
   const avecElement = zones.flatMap((z, i) => (z.element ? [{ selecteur: z.element.selecteur, libelle: `Zone ${i + 1}`, type: 'zone' }] : []));
   $('tout-zones').onclick = () => toutMontrer(avecElement);
+  const ouvert = criteres.find((c) => c.id === critereOuvert);
+  if (ouvert) afficherDetail(ouvert);
+  else $('detail').replaceChildren(h('p', { class: 'consigne' }, 'Choisissez un critère dans le tableau pour afficher ses anomalies, ses tests et votre décision.'));
   majSynthese();
   majAvancement();
 }
 
 function filtrer() {
-  for (const section of Array.from($('criteres').children) as HTMLElement[]) {
+  for (const tbody of Array.from(document.querySelectorAll<HTMLElement>('#criteres tbody.theme'))) {
     let visibles = 0;
-    for (const li of Array.from(section.querySelectorAll<HTMLElement>(':scope > ul > li'))) {
-      li.hidden = !statutsVisibles.has(li.dataset.statut as Statut) || !verifsVisibles.has(li.dataset.verif as Couverture);
-      if (!li.hidden) visibles++;
+    for (const tr of Array.from(tbody.querySelectorAll<HTMLElement>('tr[data-critere]'))) {
+      tr.hidden = !statutsVisibles.has(tr.dataset.statut as Statut) || !verifsVisibles.has(tr.dataset.verif as Couverture);
+      if (!tr.hidden) visibles++;
     }
-    section.hidden = visibles === 0;
+    tbody.hidden = visibles === 0;
   }
 }
 
-/** Cases à cocher des statuts à afficher. */
+/** Puces de filtre : statuts (avec leur nombre) et types de vérification, mémorisés. */
 async function preparerFiltres() {
   const reglages = await chrome.storage.local.get(['reglages:statuts', 'reglages:verifs']);
   if (reglages['reglages:statuts']) statutsVisibles = new Set(reglages['reglages:statuts'] as Statut[]);
   if (reglages['reglages:verifs']) verifsVisibles = new Set(reglages['reglages:verifs'] as Couverture[]);
-  $('filtres-verif').replaceChildren(
-    h('legend', {}, 'Type de vérification'),
-    ...COUVERTURES.map((v) => {
-      const input = h('input', { type: 'checkbox', id: `verif-${v}` });
-      input.checked = verifsVisibles.has(v);
-      input.addEventListener('change', () => {
-        if (input.checked) verifsVisibles.add(v);
-        else verifsVisibles.delete(v);
-        void chrome.storage.local.set({ 'reglages:verifs': [...verifsVisibles] });
-        filtrer();
-      });
-      return h('span', {}, input, h('label', { for: `verif-${v}`, title: VERIFICATION[v].detail }, VERIFICATION[v].libelle));
-    }),
-  );
+  const puce = <V extends string>(id: string, valeur: V, ensemble: Set<V>, cle: string, contenu: (Node | string)[], classe: string, titre = '') => {
+    const input = h('input', { type: 'checkbox', id });
+    input.checked = ensemble.has(valeur);
+    input.addEventListener('change', () => {
+      if (input.checked) ensemble.add(valeur);
+      else ensemble.delete(valeur);
+      void chrome.storage.local.set({ [cle]: [...ensemble] });
+      filtrer();
+    });
+    return h('span', { class: `puce ${classe}` }, input, h('label', { for: id, ...(titre ? { title: titre } : {}) }, ...contenu));
+  };
   $('filtres').replaceChildren(
-    h('legend', {}, 'Afficher les critères'),
-    ...STATUTS.map((s) => {
-      const input = h('input', { type: 'checkbox', id: `voir-${s}` });
-      input.checked = statutsVisibles.has(s);
-      input.addEventListener('change', () => {
-        if (input.checked) statutsVisibles.add(s);
-        else statutsVisibles.delete(s);
-        void chrome.storage.local.set({ 'reglages:statuts': [...statutsVisibles] });
-        filtrer();
-      });
-      return h('span', {}, input, h('label', { for: `voir-${s}` }, LIBELLES[s]));
-    }),
+    h('legend', {}, 'Statut'),
+    ...STATUTS.map((s) => puce(`voir-${s}`, s, statutsVisibles, 'reglages:statuts', [LIBELLES[s], ' ', h('span', { class: 'compte', 'data-compte': s }, '')], `puce-${s}`)),
+  );
+  $('filtres-verif').replaceChildren(
+    h('legend', {}, 'Vérification'),
+    ...COUVERTURES.map((v) => puce(`verif-${v}`, v, verifsVisibles, 'reglages:verifs', [VERIFICATION[v].libelle], `puce-verif puce-verif-${v}`, VERIFICATION[v].detail)),
   );
 }
 
@@ -513,6 +585,7 @@ async function demarrer() {
   $('version').textContent = referentiel.version;
   $('analyser').addEventListener('click', analyser);
   await preparerFiltres();
+  preparerOnglets();
   for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-outil]'))) {
     b.addEventListener('click', () => basculerOutil(b.dataset.outil as Outil));
   }

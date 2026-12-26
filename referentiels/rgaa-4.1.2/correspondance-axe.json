@@ -1,7 +1,7 @@
 {
   "referentiel": "4.1.2",
-  "axeCore": "4.11",
-  "note": "Règle axe-core -> critères RGAA, d'après les étiquettes RGAA-x.y.z qu'axe-core attribue lui-même à ses règles (sauf label-content-name-mismatch et region, remplacées par des contrôles maison). Une violation axe rend le critère non conforme ; un résultat 'incomplete' le passe en à vérifier. Revoir cette table à chaque montée de version d'axe-core ou du RGAA.",
+  "axeCore": "4.14",
+  "note": "Règle axe-core -> critères RGAA, d'après les étiquettes RGAA-x.y.z qu'axe-core attribue lui-même à ses règles (sauf label-content-name-mismatch et region, remplacées par des contrôles maison, comme html-has-lang). Une violation axe rend le critère non conforme ; un résultat 'incomplete' le passe en à vérifier. Revoir cette table à chaque montée de version d'axe-core ou du RGAA.",
   "regles": {
     "image-alt": [
       "1.1"
@@ -32,9 +32,6 @@
     ],
     "link-name": [
       "6.2"
-    ],
-    "html-has-lang": [
-      "8.3"
     ],
     "html-lang-valid": [
       "8.4"
@@ -112,10 +109,10 @@
       "11.1"
     ],
     "aria-required-children": [
-      "9.3"
+      "7.1"
     ],
     "aria-required-parent": [
-      "9.3"
+      "7.1"
     ],
     "list": [
       "9.3"
@@ -213,7 +210,36 @@
       "table-fake-caption",
       "td-has-header",
       "p-as-heading",
-      "css-orientation-lock"
+      "css-orientation-lock",
+      "meta-viewport",
+      "scrollable-region-focusable",
+      "aria-allowed-attr",
+      "aria-conditional-attr",
+      "aria-deprecated-role",
+      "server-side-image-map"
     ]
+  },
+  "reorientations": {
+    "note": "Règles axe-core dont le critère dépend du rôle ARIA de l'élément signalé. À défaut, le critère de « regles » s'applique.",
+    "regles": {
+      "aria-command-name": {
+        "link": [
+          "6.2"
+        ],
+        "menuitem": [
+          "7.1"
+        ]
+      },
+      "aria-required-children": {
+        "list": [
+          "9.3"
+        ]
+      },
+      "aria-required-parent": {
+        "listitem": [
+          "9.3"
+        ]
+      }
+    }
   }
 }

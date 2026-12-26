@@ -29,6 +29,10 @@ export interface Referentiel {
   criteres: Critere[];
   /** Règle axe-core -> identifiants de critères RGAA. */
   correspondanceAxe: Record<string, string[]>;
+  /** Règle axe -> rôle ARIA -> critères, quand le critère dépend du rôle de l'élément. */
+  reorientationsAxe: Record<string, Record<string, string[]>>;
+  /** Intitulés français des règles axe-core. */
+  libellesAxe: Record<string, string>;
   /** Règles axe dont une violation donne « à vérifier » et non « non conforme ». */
   axeSeulementAVerifier: string[];
 }
@@ -36,6 +40,9 @@ export interface Referentiel {
 export interface ElementInfo {
   selecteur: string;
   html: string;
+  /** Iframe qui contient l'élément : numéro et adresse. Absent pour la page elle-même. */
+  cadre?: number;
+  urlCadre?: string;
   /** Capture PNG de l'élément, encodée en base64. */
   capture?: string;
 }
@@ -73,6 +80,7 @@ export interface ResultatPage {
   referentiel: string;
   criteres: ResultatCritere[];
   zones: ZoneManuelle[];
+  cadres?: { analyses: number; inaccessibles: number };
   erreur?: string;
 }
 

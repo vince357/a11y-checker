@@ -75,7 +75,9 @@ latéral », une vue plus étroite du même outil.
 
 Cliquez sur **Analyser cet onglet**. Les **106 critères** du RGAA s'affichent par thématique, chacun
 avec ses tests officiels et l'un de ces statuts : non conforme, à vérifier (l'outil a repéré des
-éléments à examiner), non testé (critère hors du champ de l'outil), conforme, non applicable.
+éléments à examiner, ou n'a rien trouvé sans pouvoir conclure), non testé (critère hors du champ de l'outil), conforme,
+non applicable (seulement si l'absence d'élément concerné est prouvée). Les **iframes** sont analysées aussi ; celles
+auxquelles l'outil n'a pas accès sont signalées.
 Chaque critère indique aussi ce que l'outil sait faire, pour voir d'un coup d'œil où intervenir :
 **Automatique** (l'outil conclut seul), **Semi-automatique** (il prouve les non-conformités, la
 conformité demande votre validation), **Détection partielle** (il ne repère que certaines
@@ -98,7 +100,8 @@ Trois boutons, en haut du panneau et dans les critères concernés :
 ### Qualifier sur place et exporter
 
 Dans chaque zone à examiner : **nature** de l'image (décorative / porteuse d'information), **verdict**
-(conforme / non conforme) et **note**. Dans chaque critère : **votre décision**, qui prime sur le statut
+(conforme / non conforme) et **note**. Une zone jugée non conforme rend le critère non conforme ; si elle en concerne
+plusieurs, cochez ceux qui sont en cause. Quand toutes les zones d'un critère sont conformes, l'outil propose de conclure. Dans chaque critère : **votre décision**, qui prime sur le statut
 automatique, et une note. Tout est enregistré automatiquement, par page (URL sans ancre), dans le
 stockage local du navigateur ; une nouvelle analyse de la même page retrouve la qualification.
 
@@ -180,6 +183,8 @@ npm test
 
 La page `test/fixtures/page-exemple.html` contient des anomalies connues et sert de jeu de référence.
 Les tests construisent l'extension et pilotent la version Chrome dans Chromium (analyse, « Montrer », liens).
+`test/cas-pieges.ts` rassemble des cas pièges tirés du texte du RGAA. La version Firefox est testée aussi si Firefox et
+geckodriver sont installés (sinon, `A11Y_FIREFOX_PATH` et `A11Y_GECKODRIVER_PATH`).
 `npx web-ext lint -s extension-dist/firefox` vérifie la version Firefox.
 
 ### Publier une version

@@ -1,17 +1,17 @@
 import { agreger } from '../../src/coeur/agregation.js';
-import { traduireAxe, type ResultatsAxe } from '../../src/coeur/axe.js';
+import { assembler, type AnalyseCadre } from '../../src/coeur/cadres.js';
 import { codeLisible, VERIFICATION } from '../../src/coeur/affichage.js';
 import { construireReferentiel, type FichierCorrespondance, type FichierImpacts, type FichierReferentiel } from '../../src/coeur/referentiel.js';
 import type { Constat, Couverture, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
 import type { Requete, Reponse } from './messages.js';
 import {
-  cleDePage, clesDesZones, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, tauxConformite, TYPES_IMAGE,
+  cleDePage, clesDesZones, criteresNcParZones, criteresNonConformes, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, suggestion, tauxConformite, TYPES_IMAGE,
   type QualificationPage, type Nature, type Verdict,
 } from '../../src/coeur/qualification.js';
 
 interface PaquetReferentiels {
   defaut: string;
-  versions: Record<string, { ref: FichierReferentiel; corr: FichierCorrespondance; impacts?: FichierImpacts }>;
+  versions: Record<string, { ref: FichierReferentiel; corr: FichierCorrespondance; impacts?: FichierImpacts; libelles: Record<string, string> }>;
 }
 
 const LIBELLES: Record<Statut, string> = { NC: 'Non conforme', AV: 'À vérifier', C: 'Conforme', NA: 'Non applicable', NT: 'Non testé' };
@@ -63,8 +63,8 @@ function enregistrer(differe = false) {
 
 async function chargerReferentiel(): Promise<Referentiel> {
   const paquet = (await (await fetch(chrome.runtime.getURL('referentiels.json'))).json()) as PaquetReferentiels;
-  const { ref, corr, impacts } = paquet.versions[paquet.defaut];
-  return construireReferentiel(ref, corr, impacts);
+  const { ref, corr, impacts, libelles } = paquet.versions[paquet.defaut];
+  return construireReferentiel(ref, corr, impacts, libelles);
 }
 
 /** Dans les outils de développement, le panneau audite l'onglet inspecté. */
@@ -97,17 +97,21 @@ async function analyser() {
   etat('Analyse en cours…');
   try {
     ongletId = await ongletCible();
-    const r = await envoyer<{ maison: { constats: Constat[]; zones: ZoneManuelle[] }; axe: ResultatsAxe; titre: string; url: string }>({
+    const r = await envoyer<{ analyses: AnalyseCadre[]; titre: string; url: string }>({
       type: 'analyser',
       tabId: ongletId,
       regles: Object.keys(referentiel.correspondanceAxe),
     });
-    const { constats, zones } = r.maison;
-    const tous = [...constats, ...traduireAxe(r.axe, referentiel)];
-    const criteres = agreger(referentiel, tous, zones);
+    const { constats, zones, cadres } = assembler(r.analyses, referentiel);
+    const criteres = agreger(referentiel, constats, zones);
     qualif = await chargerQualification(r.url, r.titre);
     analyse = { criteres, zones, cles: clesDesZones(zones) };
     afficher(r.titre, r.url, criteres, zones);
+    $('cadres').hidden = !cadres.analyses && !cadres.inaccessibles;
+    $('cadres').textContent = [
+      cadres.analyses ? `${cadres.analyses} iframe(s) analysée(s).` : '',
+      cadres.inaccessibles ? `Attention : ${cadres.inaccessibles} iframe(s) inaccessible(s), à vérifier à la main.` : '',
+    ].filter(Boolean).join(' ');
     const nc = criteres.filter((c) => c.statut === 'NC').length;
     etat(`Analyse terminée : ${nc} critère(s) non conforme(s), ${zones.length} zone(s) à examiner.`);
   } catch (e) {
@@ -120,7 +124,7 @@ async function analyser() {
 async function montrer(el: ElementInfo, libelle: string, type: string, retour: HTMLElement) {
   let r: { trouve: boolean; visible?: boolean } | undefined;
   try {
-    r = await envoyer({ type: 'montrer', tabId: ongletId, selecteur: el.selecteur, libelle, statut: type });
+    r = await envoyer({ type: 'montrer', tabId: ongletId, selecteur: el.selecteur, cadre: el.cadre, libelle, statut: type });
   } catch (e) {
     retour.textContent = `Impossible de montrer l’élément : ${e instanceof Error ? e.message : String(e)}`;
     return;
@@ -129,7 +133,7 @@ async function montrer(el: ElementInfo, libelle: string, type: string, retour: H
   retour.textContent = r?.trouve ? (r.visible ? '' : 'Élément présent mais invisible à l’écran.') : 'Élément introuvable : la page a changé, relancez l’analyse.';
 }
 
-async function toutMontrer(liste: { selecteur: string; libelle: string; type: string }[]) {
+async function toutMontrer(liste: { selecteur: string; cadre?: number; libelle: string; type: string }[]) {
   const n = await envoyer<number>({ type: 'toutMontrer', tabId: ongletId, liste });
   $('effacer').hidden = false;
   etat(`${n} élément(s) encadré(s) dans la page.`);
@@ -144,7 +148,8 @@ function ligneElement(el: ElementInfo, libelle: string, type: string, n: number)
     // Ouvre l'élément dans l'inspecteur (onglet Éléments / Inspecteur).
     const inspecter = h('button', { type: 'button', 'aria-label': `Inspecter l’élément ${n} : ${libelle}` }, 'Inspecter');
     inspecter.addEventListener('click', () => {
-      devtools.eval(`inspect(document.querySelector(${JSON.stringify(el.selecteur)}))`);
+      const options = el.urlCadre ? { frameURL: el.urlCadre } : undefined;
+      devtools.eval(`inspect(document.querySelector(${JSON.stringify(el.selecteur)}))`, options as any);
     });
     boutons.append(inspecter);
   }
@@ -195,15 +200,19 @@ const OPTIONS_VERDICT: [Verdict, string][] = [['', 'Non tranché'], ['C', 'Confo
 /** Critère affiché dans le panneau de détail, s'il y en a un. */
 let critereOuvert: string | undefined;
 
+/** Statut final, décisions sur les critères et verdicts de zone compris. */
+let ncParZones = new Set<string>();
+const final = (c: ResultatCritere): Statut => statutFinal(c, qualif, ncParZones);
+
 /** Met à jour la ligne du tableau (et l'en-tête du détail) après une décision de l'auditeur. */
 function majLigne(c: ResultatCritere) {
-  const final = statutFinal(c, qualif);
-  const auto = qualif.criteres[c.id]?.statut && qualif.criteres[c.id].statut !== c.statut ? ` (auto : ${LIBELLES[c.statut]})` : '';
+  const statut = final(c);
+  const auto = statut !== c.statut ? ` (auto : ${LIBELLES[c.statut]})` : '';
   for (const cible of Array.from(document.querySelectorAll<HTMLElement>(`[data-statut-de="${c.id}"]`))) {
-    cible.replaceChildren(badge(final), auto ? h('span', { class: 'auto' }, auto) : '');
+    cible.replaceChildren(badge(statut), auto ? h('span', { class: 'auto' }, auto) : '');
   }
   const tr = document.querySelector<HTMLElement>(`tr[data-critere="${c.id}"]`);
-  if (tr) tr.dataset.statut = final;
+  if (tr) tr.dataset.statut = statut;
 }
 
 function blocDecisionCritere(c: ResultatCritere): HTMLElement {
@@ -214,6 +223,7 @@ function blocDecisionCritere(c: ResultatCritere): HTMLElement {
     groupeRadio(`Votre décision pour le critère ${c.id}`, OPTIONS_VERDICT, q.statut, (v) => {
       q.statut = v;
       majLigne(c);
+      majSuggestion();
       majSynthese();
       enregistrer();
     }),
@@ -224,17 +234,74 @@ function blocDecisionCritere(c: ResultatCritere): HTMLElement {
   );
 }
 
+/** Après un verdict de zone : recalcule les critères visés, et propose de conclure s'ils sont tous conformes. */
+function majApresZone(z: ZoneManuelle) {
+  if (!analyse) return;
+  ncParZones = criteresNcParZones(analyse.zones, qualif);
+  for (const c of analyse.criteres.filter((c) => z.criteres.includes(c.id))) majLigne(c);
+  majSuggestion();
+  majSynthese();
+}
+
+/** Dans le détail d'un critère : bouton pour confirmer le statut que ses zones permettent de conclure. */
+function majSuggestion() {
+  const bloc = document.getElementById('suggestion');
+  const c = analyse?.criteres.find((k) => k.id === critereOuvert);
+  if (!bloc || !c) return;
+  const propose = suggestion(c, analyse!.zones, qualif);
+  if (!propose) return bloc.replaceChildren();
+  const confirmer = h('button', { type: 'button' }, `Confirmer « ${LIBELLES[propose]} »`);
+  confirmer.addEventListener('click', () => {
+    qualif.criteres[c.id].statut = propose;
+    enregistrer();
+    majSynthese();
+    afficherDetail(c);
+  });
+  bloc.replaceChildren(h('p', {}, 'Toutes les zones de ce critère sont jugées. ', confirmer));
+}
+
+/** Choix des critères non conformes, quand la zone en concerne plusieurs. */
+function choixCriteres(z: ZoneManuelle, q: QualificationPage['zones'][string]): HTMLElement {
+  const bloc = h('div');
+  if (q.verdict !== 'NC' || z.criteres.length < 2) return bloc;
+  const retenus = new Set(criteresNonConformes(z, q));
+  const fs = h('fieldset', { class: 'radios' }, h('legend', {}, 'Critère(s) non conforme(s)'));
+  const aide = h('p', { class: 'a-preciser' }, 'Précisez au moins un critère : sans cela, le verdict ne change aucun statut.');
+  aide.hidden = retenus.size > 0;
+  for (const id of z.criteres) {
+    const idChamp = `champ-${++compteurChamps}`;
+    const input = h('input', { type: 'checkbox', id: idChamp });
+    input.checked = retenus.has(id);
+    input.addEventListener('change', () => {
+      if (input.checked) retenus.add(id);
+      else retenus.delete(id);
+      q.nc = [...retenus];
+      aide.hidden = retenus.size > 0;
+      majApresZone(z);
+      enregistrer();
+    });
+    fs.append(h('span', {}, input, h('label', { for: idChamp }, id)));
+  }
+  bloc.append(fs, aide);
+  return bloc;
+}
+
 function blocQualificationZone(z: ZoneManuelle, i: number, li: HTMLElement): HTMLElement {
   const cle = analyse!.cles[i];
   const q = (qualif.zones[cle] ??= { nature: '', verdict: '', note: '' });
   const maj = () => (li.dataset.qualifiee = q.verdict ? 'oui' : 'non');
   maj();
   const bloc = h('div', { class: 'decision' });
+  const choix = h('div');
+  const majChoix = () => choix.replaceChildren(choixCriteres(z, q));
+  majChoix();
   if (TYPES_IMAGE.includes(z.type)) {
     const natures: [Nature, string][] = [['', 'Non qualifiée'], ['decorative', 'Décorative'], ['information', 'Porteuse d’information']];
     bloc.append(
       groupeRadio(`Nature de l’image, zone ${i + 1}`, natures, q.nature, (v) => {
         q.nature = v;
+        majChoix();
+        majApresZone(z);
         enregistrer();
       }),
     );
@@ -242,9 +309,13 @@ function blocQualificationZone(z: ZoneManuelle, i: number, li: HTMLElement): HTM
   bloc.append(
     groupeRadio(`Verdict, zone ${i + 1}`, OPTIONS_VERDICT.slice(0, 3), q.verdict, (v) => {
       q.verdict = v;
+      if (v !== 'NC') delete q.nc;
       maj();
+      majChoix();
+      majApresZone(z);
       enregistrer();
     }),
+    choix,
     champNote(q.note, `Note sur la zone ${i + 1}`, (v) => {
       q.note = v;
       enregistrer(true);
@@ -277,7 +348,7 @@ async function basculerOutil(outil: Outil) {
 
 function majSynthese() {
   if (!analyse) return;
-  const finals = analyse.criteres.map((c) => statutFinal(c, qualif));
+  const finals = analyse.criteres.map((c) => final(c));
   for (const s of STATUTS) {
     const compte = document.querySelector(`#filtres [data-compte="${s}"]`);
     if (compte) compte.textContent = String(finals.filter((f) => f === s).length);
@@ -303,7 +374,7 @@ function majNavigation() {
   const themes = [...new Set(analyse.criteres.map((c) => c.theme))];
   $('navigation-liste').replaceChildren(
     ...themes.map((t, i) => {
-      const finals = analyse!.criteres.filter((c) => c.theme === t).map((c) => statutFinal(c, qualif));
+      const finals = analyse!.criteres.filter((c) => c.theme === t).map((c) => final(c));
       const nc = finals.filter((f) => f === 'NC').length;
       const tranches = finals.filter((f) => f === 'C' || f === 'NC' || f === 'NA').length;
       const a = h('a', { href: `#theme-${i + 1}` }, `${i + 1}. ${t}`);
@@ -368,7 +439,7 @@ function ligneCritere(c: ResultatCritere): HTMLTableRowElement {
   ouvrir.addEventListener('click', () => afficherDetail(c));
   const tr = h(
     'tr',
-    { 'data-critere': c.id, 'data-statut': statutFinal(c, qualif), 'data-verif': c.couverture },
+    { 'data-critere': c.id, 'data-statut': final(c), 'data-verif': c.couverture },
     h('th', { scope: 'row' }, ouvrir),
     h('td', { 'data-statut-de': c.id }),
     h('td', { class: 'intitule' }, c.titre),
@@ -398,8 +469,10 @@ function afficherDetail(c: ResultatCritere) {
     h('p', { class: 'intitule-detail' }, c.titre),
     h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail),
     blocDecisionCritere(c),
+    h('div', { id: 'suggestion', role: 'status' }),
   );
   majLigne(c);
+  majSuggestion();
   const outil = OUTIL_DU_CRITERE[c.id];
   if (outil) {
     const b = h('button', { type: 'button', class: 'secondaire' }, `${$(`outil-${outil}`).textContent} (${$(`outil-${outil}`).title.replace(/^Critères? /, '')})`);
@@ -416,7 +489,7 @@ function afficherDetail(c: ResultatCritere) {
       ),
     );
   }
-  const elements = anomalies.flatMap((k) => k.elements.map((e) => ({ selecteur: e.selecteur, libelle: `${c.id} ${k.message}`, type: k.statut })));
+  const elements = anomalies.flatMap((k) => k.elements.map((e) => ({ selecteur: e.selecteur, cadre: e.cadre, libelle: `${c.id} ${k.message}`, type: k.statut })));
   if (elements.length > 1) {
     const tout = h('button', { type: 'button', class: 'secondaire' }, `Encadrer les ${elements.length} éléments`);
     tout.addEventListener('click', () => toutMontrer(elements));
@@ -433,7 +506,11 @@ function afficherDetail(c: ResultatCritere) {
         ? c.couverture === 'nc-seulement'
           ? 'Aucune non-conformité détectée automatiquement, mais l’outil ne peut pas conclure : à vérifier à la main.'
           : 'Critère non testé par l’outil : à vérifier entièrement à la main.'
-        : 'Aucune anomalie détectée automatiquement.';
+        : c.statut === 'NA'
+          ? (c.constats.find((k) => k.statut === 'NA')?.message ?? 'Critère sans objet dans cette page.')
+          : c.statut === 'AV'
+            ? 'L’outil n’a rien repéré, mais cela ne prouve pas que le critère est respecté ou sans objet : à vérifier à la main.'
+            : 'Aucune anomalie détectée automatiquement.';
     detail.append(h('p', {}, texte));
   }
   if (c.tests && Object.keys(c.tests).length) {
@@ -454,7 +531,7 @@ function blocZone(z: ZoneManuelle, i: number): HTMLElement {
   const li = h(
     'li',
     { value: String(i + 1) },
-    h('strong', {}, `${z.type} · critère(s) ${z.criteres.join(', ')}`),
+    h('strong', {}, `${z.type} · critère(s) ${z.criteres.join(', ')}${z.details['iframe'] ? ' · dans une iframe' : ''}`),
     h('p', {}, z.consigne),
     z.element ? ligneElement(z.element, libelle, 'zone', i + 1) : null,
     dl,
@@ -500,6 +577,7 @@ function afficher(titre: string, url: string, criteres: ResultatCritere[], zones
   $('resultats').hidden = false;
   $('exports').hidden = false;
   $('page').textContent = `${titre} — ${url}`;
+  ncParZones = criteresNcParZones(zones, qualif);
   const themes = [...new Set(criteres.map((c) => c.theme))];
   const tableau = $('criteres');
   tableau.querySelectorAll('tbody').forEach((t) => t.remove());
@@ -516,7 +594,7 @@ function afficher(titre: string, url: string, criteres: ResultatCritere[], zones
   for (const c of criteres) majLigne(c);
   $('nb-zones').textContent = `(${zones.length})`;
   afficherZones();
-  const avecElement = zones.flatMap((z, i) => (z.element ? [{ selecteur: z.element.selecteur, libelle: `Zone ${i + 1}`, type: 'zone' }] : []));
+  const avecElement = zones.flatMap((z, i) => (z.element ? [{ selecteur: z.element.selecteur, cadre: z.element.cadre, libelle: `Zone ${i + 1}`, type: 'zone' }] : []));
   $('tout-zones').onclick = () => toutMontrer(avecElement);
   const ouvert = criteres.find((c) => c.id === critereOuvert);
   if (ouvert) afficherDetail(ouvert);

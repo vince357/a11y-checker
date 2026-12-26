@@ -28,7 +28,7 @@ test('détecte les non-conformités binaires', () => {
   assert.equal(statut('6.2'), 'NC', 'lien vide');
   assert.equal(statut('11.1'), 'NC', 'champ sans étiquette');
   assert.equal(statut('11.9'), 'NC', 'bouton vide');
-  assert.equal(statut('10.4'), 'NC', 'zoom bloqué');
+  assert.equal(statut('10.4'), 'AV', 'user-scalable=no n’empêche pas le zoom d’un navigateur de bureau');
 });
 
 test('valide ce qui est conforme', () => {

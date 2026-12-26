@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import type { Page } from 'playwright';
-import type { Constat, ZoneManuelle } from '../types.js';
+import type { Frame } from 'playwright';
+import type { ResultatMaison } from '../coeur/cadres.js';
 
 const SCRIPT = new URL('../../scripts-page/controles-maison.js', import.meta.url);
 let source: string | undefined;
@@ -12,7 +12,7 @@ let source: string | undefined;
  * Tout s'exécute dans la page en une passe. Chaque élément signalé reçoit un attribut
  * data-a11yc pour pouvoir le capturer ensuite.
  */
-export async function lancerControlesMaison(page: Page): Promise<{ constats: Constat[]; zones: ZoneManuelle[] }> {
+export async function lancerControlesMaison(cadre: Frame): Promise<ResultatMaison> {
   source ??= await readFile(SCRIPT, 'utf8');
-  return page.evaluate(source) as Promise<{ constats: Constat[]; zones: ZoneManuelle[] }>;
+  return cadre.evaluate(source) as Promise<ResultatMaison>;
 }

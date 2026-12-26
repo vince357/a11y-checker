@@ -10,6 +10,14 @@ import { chromium, type BrowserContext, type Page } from 'playwright';
 
 const racine = fileURLToPath(new URL('..', import.meta.url));
 const dist = path.join(racine, 'extension-dist', 'chrome');
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+/** Pages propres à certains tests ; toute autre adresse renvoie la page d'exemple. */
+const PAGES: Record<string, string> = {
+  '/cadres': `<!DOCTYPE html><html lang="fr"><title>Cadres</title><main><h1>Cadres</h1><p style="height:1500px">x</p>
+    <iframe title="Formulaire" src="/interieur" width="300" height="200"></iframe><iframe title="Local" srcdoc="<p>texte</p>"></iframe>
+    <div id="hote"></div><script>hote.attachShadow({ mode: 'open' }).innerHTML = '<img id="ombre" src="${PIXEL}" width="40" height="40">';</script></main></html>`,
+  '/interieur': '<!DOCTYPE html><html lang="fr"><title>Intérieur</title><p style="height:600px">y</p><input id="nu" type="text"></html>',
+};
 let serveur: Server;
 let contexte: BrowserContext;
 let page: Page;
@@ -17,8 +25,9 @@ let panneau: Page;
 
 before(async () => {
   assert.ok(existsSync(dist), 'lancer « npm run extension » avant ce test');
-  serveur = createServer(async (_req, res) => {
+  serveur = createServer(async (req, res) => {
     res.setHeader('content-type', 'text/html; charset=utf-8');
+    if (PAGES[req.url!]) return void res.end(PAGES[req.url!]);
     res.end(await readFile(path.join(racine, 'test/fixtures/page-exemple.html')));
   }).listen(0);
   const port = (serveur.address() as { port: number }).port;
@@ -46,7 +55,7 @@ test('analyse l’onglet et affiche les non-conformités', async () => {
   await panneau.getByRole('button', { name: 'Analyser cet onglet' }).click();
   await panneau.getByText(/Analyse terminée/).waitFor({ timeout: 30_000 });
   const etat = await panneau.locator('#etat').textContent();
-  assert.match(etat ?? '', /8 critère\(s\) non conforme\(s\), 6 zone\(s\)/);
+  assert.match(etat ?? '', /7 critère\(s\) non conforme\(s\), 6 zone\(s\)/);
 });
 
 test('« Montrer » encadre l’élément dans la page', async () => {
@@ -101,6 +110,28 @@ test('la décision sur un critère change la synthèse', async () => {
   assert.equal(await ligne.getAttribute('data-statut'), 'C');
   assert.match((await ligne.locator('[data-statut-de]').textContent()) ?? '', /auto : À vérifier/);
   await panneau.screenshot({ path: path.join(racine, 'rapports', 'extension-qualification.png'), fullPage: true }).catch(() => undefined);
+});
+
+test('un verdict de zone change le statut du critère, après choix du critère visé', async () => {
+  const ligne = (id: string) => panneau.locator(`tr[data-critere="${id}"]`);
+  // La première image a été jugée « porteuse d'information, non conforme » plus haut : alternative vide, donc 1.1.
+  await panneau.getByRole('tab', { name: /Zones à examiner/ }).click();
+  const image = panneau.locator('#zones > li').nth(1);
+  const choix = image.getByRole('group', { name: 'Critère(s) non conforme(s)' });
+  assert.equal(await choix.getByRole('checkbox', { name: '1.1' }).isChecked(), true);
+  assert.equal(await ligne('1.2').getAttribute('data-statut'), 'AV');
+  await choix.getByRole('checkbox', { name: '1.2' }).check();
+  assert.equal(await ligne('1.2').getAttribute('data-statut'), 'NC');
+  await choix.getByRole('checkbox', { name: '1.2' }).uncheck();
+  assert.equal(await ligne('1.2').getAttribute('data-statut'), 'AV');
+  // 1.3 : toutes ses zones jugées conformes, l'outil propose de conclure.
+  const zones13 = panneau.locator('#zones > li').filter({ hasText: /critère\(s\) .*1\.3/ });
+  for (const z of await zones13.all()) await z.getByRole('radio', { name: 'Conforme', exact: true }).check();
+  assert.equal(await ligne('1.3').getAttribute('data-statut'), 'AV', 'proposé, pas imposé');
+  await panneau.getByRole('tab', { name: 'Critères' }).click();
+  await panneau.getByRole('button', { name: 'Critère 1.3 : afficher le détail' }).click();
+  await panneau.getByRole('button', { name: 'Confirmer « Conforme »' }).click();
+  assert.equal(await ligne('1.3').getAttribute('data-statut'), 'C');
 });
 
 test('les 106 critères sont affichés par thématique, filtrables, et copiables pour la grille', async () => {
@@ -174,6 +205,33 @@ test('outils de l’auditeur : styles, ordre de tabulation, zoom', async () => {
   assert.match(message, /zoomée à 200 %/, message);
   await panneau.getByRole('button', { name: 'Zoom 200 %' }).click();
   await panneau.getByText(/Zoom rétabli/).waitFor();
+});
+
+test('iframes et shadow DOM : analysés, et « Montrer » y encadre l’élément', async () => {
+  const idExtension = new URL(panneau.url()).host;
+  const origine = new URL(page.url()).origin;
+  const cible = await contexte.newPage();
+  await cible.goto(`${origine}/cadres`);
+  const id = await panneau.evaluate(async (url) => (await chrome.tabs.query({})).find((t) => t.url === url)?.id, `${origine}/cadres`);
+  const vue = await contexte.newPage();
+  await vue.goto(`chrome-extension://${idExtension}/panneau.html?onglet=${id}`);
+  await vue.getByRole('button', { name: 'Analyser cet onglet' }).click();
+  await vue.getByText(/Analyse terminée/).waitFor({ timeout: 30_000 });
+  assert.equal(await vue.locator('#cadres').textContent(), '2 iframe(s) analysée(s).');
+  const montrer = async (critere: string) => {
+    assert.equal(await vue.locator(`tr[data-critere="${critere}"]`).getAttribute('data-statut'), 'NC', critere);
+    await vue.getByRole('button', { name: `Critère ${critere} : afficher le détail` }).click();
+    await vue.locator('#detail .constat-NC').getByRole('button', { name: /^Montrer/ }).first().click();
+  };
+  await montrer('11.1');
+  const interieur = cible.frames().find((f) => f.url().endsWith('/interieur'))!;
+  await interieur.locator('[data-a11yc-calque]').first().waitFor({ state: 'attached' });
+  assert.equal(await interieur.evaluate(() => document.activeElement?.id), 'nu');
+  await montrer('1.1');
+  await cible.mainFrame().locator('body > [data-a11yc-calque]').first().waitFor({ state: 'attached' });
+  assert.equal(await interieur.locator('[data-a11yc-calque]').count(), 0, 'le cadre précédent est effacé dans l’iframe');
+  await vue.close();
+  await cible.close();
 });
 
 test('l’icône de l’extension guide vers l’onglet RGAA des outils de développement', async () => {

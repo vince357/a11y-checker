@@ -11,6 +11,8 @@
    `referentiels/rgaa-<version>/`. Passer au RGAA 5 revient à ajouter un dossier et une table de correspondance.
 4. **Pas de faux positifs.** Un critère n'est déclaré conforme automatiquement que si un test
    automatique suffit à conclure (`couverture: "auto"`). Dans le doute : « à vérifier ».
+5. **Ne rien trouver ne prouve rien.** « Non applicable » n'est donné que si un contrôle a prouvé l'absence
+   d'élément concerné, éléments masqués et iframes compris (constat `NA`). Sinon : « à vérifier ».
 
 ## Vue d'ensemble
 
@@ -22,7 +24,10 @@ navigateur.ts ── Playwright + Chromium headless, attente du rendu JS
    │
    ├─► checks/maison.ts ─► scripts-page/controles-maison.js   contrôles RGAA maison
    │                                                         + repérage des zones manuelles
-   ├─► engines/axe.ts ── axe-core (traduit en français) ─► correspondance-axe.json
+   ├─► engines/axe.ts ── axe-core ─► correspondance-axe.json (intitulés traduits en français)
+   │      (les deux moteurs passent sur la page et sur chacune de ses iframes)
+   ▼
+coeur/cadres.ts ── réunit la page et ses iframes
    │
    ▼
 agregation.ts ── un statut par critère : NC > AV > C > NA, NT si l'outil ne teste pas le critère
@@ -45,7 +50,8 @@ commun : `side_panel` + service worker pour Chrome, `sidebar_action` + script d'
 Les deux partagent `src/coeur/` (référentiel, traduction axe, agrégation, sans dépendance à Node) et
 les scripts de page `scripts-page/` (contrôles maison, surligneur), injectés tels quels.
 `scripts/construire-extension.ts` assemble `extension-dist/` : panneau compilé avec esbuild,
-axe-core et sa traduction française, scripts de page, et tous les référentiels dans `referentiels.json`.
+axe-core, scripts de page, et tous les référentiels dans `referentiels.json` (avec les intitulés français
+d'axe-core : `axe.configure({ locale })` compile des gabarits avec `Function()`, que Firefox interdit dans une extension).
 
 ## Modules
 
@@ -58,6 +64,8 @@ axe-core et sa traduction française, scripts de page, et tous les référentiel
 | `src/engines/axe.ts` | Exécution d'axe-core et traduction en constats RGAA |
 | `src/checks/maison.ts` | Contrôles propres au RGAA (exécutés dans la page) |
 | `src/coeur/agregation.ts` | Règles de calcul du statut d'un critère |
+| `src/coeur/cadres.ts` | Réunion de la page et de ses iframes, iframes inaccessibles |
+| `scripts-page/lancer-axe.js` | Lancement d'axe-core dans un document |
 | `src/coeur/axe.ts` | Traduction des résultats axe en constats RGAA |
 | `src/coeur/referentiel.ts` | Assemblage et validation d'un référentiel |
 | `extension/src/panneau.ts` | Panneau latéral de l'extension |
@@ -73,9 +81,30 @@ axe-core et sa traduction française, scripts de page, et tous les référentiel
 - **axe-core** couvre bien les cas génériques WCAG (noms accessibles, contrastes, ARIA). Une table
   `correspondance-axe.json` relie chaque règle axe aux critères RGAA. Les règles dont une violation ne
   suffit pas à conclure au sens du RGAA (par exemple `heading-order`) sont listées dans
-  `seulementAVerifier` et donnent « à vérifier ».
+  `seulementAVerifier` et donnent « à vérifier ». Quand le critère dépend du rôle ARIA de l'élément
+  (un `role="link"` sans nom relève du 6.2, pas du 11.9), `reorientations` l'indique.
 - **Les contrôles maison** collent au texte du RGAA là où axe est plus permissif (ex. 2.1 exige
   l'attribut `title` sur le cadre) et surtout **repèrent les zones manuelles**, ce qu'axe ne fait pas.
+
+## Iframes
+
+Chaque iframe est analysée à part, puis `coeur/cadres.ts` réunit les résultats :
+
+- les critères de page (8.1, 8.3, 8.5, 9.2…) se jugent sur la page seule ;
+- dans une iframe d'une autre origine, une non-conformité devient « à vérifier » : l'auditeur décide si ce contenu relève du site ;
+- une iframe masquée ou de 2 pixels est ignorée ;
+- si une iframe est inaccessible, l'interface le dit, et aucun critère de contenu n'est déclaré conforme ou non applicable.
+
+## Verdicts de l'auditeur
+
+Ordre de priorité du statut final : décision sur le critère, puis zone jugée non conforme, puis statut automatique.
+Une zone vise souvent plusieurs critères : la nature de l'image en désigne un, sinon l'auditeur coche ceux qui sont
+non conformes. Quand toutes les zones d'un critère sont jugées conformes, l'outil propose un statut, à confirmer.
+
+## Cas pièges
+
+`test/cas-pieges.ts` contient une page minuscule par cas, écrite d'après le texte du RGAA (tests, cas particuliers,
+glossaire), avec le statut attendu. Tout faux positif ou faux négatif rencontré en audit doit y être ajouté.
 
 ## Zones à examiner manuellement (v0.1)
 
@@ -123,7 +152,6 @@ Pas d'app macOS ; Safari demanderait Xcode.
 ## Pistes suivantes
 
 - Couvrir davantage de critères (le RGAA en compte 106).
-- Analyse des iframes de même origine depuis l'extension.
 - Tests de contraste sur fond d'image par échantillonnage des pixels de la capture.
 - États de page (menus, modales) et pages derrière authentification.
 - Vérifier le format des ancres du site officiel (`#1.1`) pour les liens vers les critères.

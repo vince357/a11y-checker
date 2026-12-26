@@ -16,13 +16,22 @@ export interface FichierImpacts {
 
 export interface FichierCorrespondance {
   regles: Record<string, string[]>;
+  /** Règle axe -> rôle ARIA de l'élément -> critères, quand le critère dépend du rôle. */
+  reorientations?: { regles: Record<string, Record<string, string[]>> };
   seulementAVerifier?: { regles: string[] };
 }
 
 /** Assemble et valide un référentiel à partir de ses deux fichiers JSON (sans accès disque : partagé CLI / extension). */
-export function construireReferentiel(ref: FichierReferentiel, corr: FichierCorrespondance, impacts?: FichierImpacts): Referentiel {
+export function construireReferentiel(
+  ref: FichierReferentiel,
+  corr: FichierCorrespondance,
+  impacts?: FichierImpacts,
+  libellesAxe: Record<string, string> = {},
+): Referentiel {
   const ids = new Set(ref.criteres.map((c) => c.id));
-  for (const [regle, criteres] of Object.entries(corr.regles)) {
+  const reorientations = corr.reorientations?.regles ?? {};
+  const vises = [...Object.entries(corr.regles), ...Object.entries(reorientations).flatMap(([regle, roles]) => Object.values(roles).map((c): [string, string[]] => [regle, c]))];
+  for (const [regle, criteres] of vises) {
     for (const id of criteres) {
       if (!ids.has(id)) throw new Error(`correspondance-axe : la règle ${regle} vise le critère ${id}, absent du référentiel ${ref.version}`);
     }
@@ -37,6 +46,8 @@ export function construireReferentiel(ref: FichierReferentiel, corr: FichierCorr
       return i ? { ...c, impact: { publics: i.publics.map((p) => impacts!.publics[p] ?? p), exemple: i.exemple } } : c;
     }),
     correspondanceAxe: corr.regles,
+    reorientationsAxe: reorientations,
+    libellesAxe,
     axeSeulementAVerifier: corr.seulementAVerifier?.regles ?? [],
   };
 }

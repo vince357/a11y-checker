@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleDePage, clesDesZones, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, tauxConformite } from '../src/coeur/qualification.js';
+import { cleDePage, clesDesZones, criteresNcParZones, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, suggestion, tauxConformite } from '../src/coeur/qualification.js';
 import type { ResultatCritere, ZoneManuelle } from '../src/types.js';
 
 const zones: ZoneManuelle[] = [
@@ -51,6 +51,37 @@ test('export CSV au format Excel français', () => {
   const z = csvZones(zones, q).slice(1).trim().split('\r\n');
   assert.equal(z.length, 4);
   assert.match(z[1], /Porteuse d’information;Non conforme;/);
+});
+
+test('un verdict de zone non conforme rend le critère visé non conforme, jusque dans la grille', () => {
+  const q = pageVide('https://a.fr/', 'A');
+  const cles = clesDesZones(zones);
+  const final = (id: string) => statutFinal(critere(id, 'AV'), q, criteresNcParZones(zones, q));
+  q.zones[cles[2]] = { nature: '', verdict: 'NC', note: 'Titre identique partout' };
+  assert.equal(final('8.6'), 'NC');
+  assert.equal(grilleAudit([critere('8.6', 'AV')], zones, q), 'NC\tN\tTitre identique partout');
+  // Zone à plusieurs critères : rien tant que l'auditeur n'a pas précisé, puis selon la nature ou son choix.
+  q.zones[cles[0]] = { nature: '', verdict: 'NC', note: '' };
+  assert.deepEqual([final('1.1'), final('1.2')], ['AV', 'AV']);
+  q.zones[cles[0]].nature = 'information';
+  assert.deepEqual([final('1.1'), final('1.2')], ['NC', 'AV']);
+  q.zones[cles[0]].nc = ['1.2'];
+  assert.deepEqual([final('1.1'), final('1.2')], ['AV', 'NC']);
+  q.criteres['1.2'] = { statut: 'C', note: '' };
+  assert.equal(final('1.2'), 'C', 'la décision sur le critère prime');
+});
+
+test('toutes les zones conformes : le statut est proposé, pas imposé', () => {
+  const q = pageVide('https://a.fr/', 'A');
+  const cles = clesDesZones(zones);
+  assert.equal(suggestion(critere('1.2', 'AV'), zones, q), undefined);
+  for (const k of cles.slice(0, 2)) q.zones[k] = { nature: 'decorative', verdict: 'C', note: '' };
+  assert.equal(suggestion(critere('1.2', 'AV'), zones, q), 'C');
+  assert.equal(suggestion(critere('1.1', 'AV'), zones, q), 'NA', 'aucune image porteuse d’information');
+  assert.equal(statutFinal(critere('1.2', 'AV'), q, criteresNcParZones(zones, q)), 'AV');
+  const c = critere('1.2', 'AV');
+  c.constats = [{ critere: '1.2', statut: 'AV', source: 'maison', regle: 'x', message: '', elements: [] }];
+  assert.equal(suggestion(c, zones, q), undefined, 'il reste des éléments à vérifier hors des zones');
 });
 
 test('taux de conformité : C / (C + NC)', () => {

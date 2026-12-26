@@ -53,10 +53,22 @@
 
   const trouver = (selecteur) => {
     try {
-      return document.querySelector(selecteur);
+      const direct = document.querySelector(selecteur);
+      if (direct) return direct;
+      // Sinon, l'élément est peut-être dans un shadow DOM ouvert.
+      const racines = [document];
+      for (let i = 0; i < racines.length; i++) {
+        for (const el of racines[i].querySelectorAll('*')) {
+          if (!el.shadowRoot) continue;
+          const trouve = el.shadowRoot.querySelector(selecteur);
+          if (trouve) return trouve;
+          racines.push(el.shadowRoot);
+        }
+      }
     } catch {
-      return null;
+      // sélecteur inattendu
     }
+    return null;
   };
 
   const focusable = (el) =>
@@ -164,10 +176,10 @@
       if (focusable(el)) el.focus({ preventScroll: true });
       return { trouve: true, visible };
     },
-    /** Montre plusieurs éléments à la fois, numérotés. */
-    toutMontrer(liste) {
+    /** Montre plusieurs éléments à la fois, numérotés à partir de debut + 1. */
+    toutMontrer(liste, debut = 0) {
       effacer();
-      let n = 0;
+      let n = debut;
       for (const { selecteur, libelle, type } of liste) {
         const el = trouver(selecteur);
         if (!el) continue;
@@ -175,7 +187,7 @@
         if (r.width === 0 && r.height === 0) continue;
         encadrer(el, libelle, COULEURS[type] || COULEURS.zone, ++n);
       }
-      return n;
+      return n - debut;
     },
     effacer,
   };

@@ -1,4 +1,4 @@
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type Frame, type Page } from 'playwright';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,9 +28,9 @@ export async function chargerPage(navigateur: Browser, url: string): Promise<Pag
 }
 
 /** Capture un élément marqué par son sélecteur ; renvoie undefined s'il est invisible. */
-export async function capturerElement(page: Page, selecteur: string): Promise<string | undefined> {
+export async function capturerElement(cadre: Frame, selecteur: string): Promise<string | undefined> {
   try {
-    const loc = page.locator(selecteur).first();
+    const loc = cadre.locator(selecteur).first();
     if (!(await loc.isVisible())) return undefined;
     const png = await loc.screenshot({ timeout: 3_000, animations: 'disabled' });
     return png.toString('base64');

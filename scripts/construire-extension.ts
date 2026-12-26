@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lireFichiers, lireIndex } from '../src/referentiel.js';
-import { cheminAxe, scriptLocaleFr } from '../src/engines/axe.js';
+import { cheminAxe } from '../src/engines/axe.js';
 
 const racine = fileURLToPath(new URL('..', import.meta.url));
 const ext = path.join(racine, 'extension');
@@ -39,7 +39,6 @@ const index = await lireIndex();
 const versions: Record<string, unknown> = {};
 for (const v of index.versions) versions[v] = await lireFichiers(v);
 const referentiels = JSON.stringify({ defaut: index.defaut, versions });
-const axeFr = await scriptLocaleFr();
 
 for (const [nom, manifeste] of Object.entries(NAVIGATEURS)) {
   const sortie = path.join(racine, 'extension-dist', nom);
@@ -64,8 +63,7 @@ for (const [nom, manifeste] of Object.entries(NAVIGATEURS)) {
   for (const f of ['panneau.html', 'panneau.css', 'devtools.html', 'aide.html', 'aide.css']) await cp(path.join(ext, f), path.join(sortie, f));
   await cp(path.join(ext, 'icones'), path.join(sortie, 'icones'), { recursive: true });
   await cp(cheminAxe(), path.join(sortie, 'page/axe.min.js'));
-  await writeFile(path.join(sortie, 'page/axe-fr.js'), axeFr);
-  for (const f of ['controles-maison.js', 'surligneur.js']) await cp(path.join(racine, 'scripts-page', f), path.join(sortie, 'page', f));
+  for (const f of ['controles-maison.js', 'lancer-axe.js', 'surligneur.js']) await cp(path.join(racine, 'scripts-page', f), path.join(sortie, 'page', f));
   await writeFile(path.join(sortie, 'referentiels.json'), referentiels);
   // Licences : la nôtre et celles d'axe-core (MPL-2.0), livrées avec l'extension.
   await mkdir(path.join(sortie, 'licences'), { recursive: true });

@@ -62,6 +62,7 @@ function page(p: ResultatPage, n: number): string {
   return `<section aria-labelledby="p${n}">
   <h2 id="p${n}">Page ${n} : ${esc(p.titre || '(sans titre)')}</h2>
   <p><a href="${esc(p.url)}">${esc(p.url)}</a> · analysée le ${new Date(p.date).toLocaleString('fr-FR')}</p>
+  ${p.cadres?.inaccessibles ? `<p class="avertissement">${p.cadres.inaccessibles} iframe(s) n’ont pas pu être analysées : à vérifier à la main.</p>` : ''}
   <ul class="synthese">
     <li>${badge('NC')} ${compte('NC')}</li><li>${badge('AV')} ${compte('AV')}</li>
     <li>${badge('C')} ${compte('C')}</li><li>${badge('NA')} ${compte('NA')}</li><li>${badge('NT')} ${compte('NT')}</li>

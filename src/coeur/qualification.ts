@@ -10,6 +10,8 @@ export interface QualificationZone {
   nature: Nature;
   verdict: Verdict;
   note: string;
+  /** Critères non conformes, quand le verdict est NC et que la zone en concerne plusieurs. */
+  nc?: string[];
 }
 export interface QualificationCritere {
   statut: Verdict;
@@ -79,16 +81,63 @@ export function versCsv(lignes: string[][]): string {
   return '﻿' + lignes.map((l) => l.map(echapper).join(';')).join('\r\n') + '\r\n';
 }
 
+/** La zone est-elle jugée non conforme pour ce critère ? Tant que l'auditeur n'a pas précisé, pour tous les siens. */
+function concerne(z: ZoneManuelle, q: QualificationZone | undefined, id: string): boolean {
+  if (q?.verdict !== 'NC') return false;
+  const nc = criteresNonConformes(z, q);
+  return nc.length === 0 || nc.includes(id);
+}
+
 const LIBELLES_VERDICT: Record<Verdict, string> = { C: 'Conforme', NC: 'Non conforme', NA: 'Non applicable', '': '' };
 
-/** Statut final d'un critère : la décision de l'auditeur prime sur le résultat automatique. */
-export function statutFinal(c: ResultatCritere, q: QualificationPage): Statut {
-  return q.criteres[c.id]?.statut || c.statut;
+/** Une image a-t-elle déjà une alternative ? (détail renseigné par les contrôles maison) */
+const aUneAlternative = (z: ZoneManuelle) => !['', '(aucune)', undefined].includes(z.details['alternative']);
+
+/**
+ * Critères qu'un verdict « non conforme » de l'auditeur rend non conformes. Une zone vise souvent plusieurs
+ * critères : on retient ceux qu'il a cochés, à défaut celui que la nature de l'image désigne. Si rien ne
+ * permet de choisir, la liste est vide et l'auditeur doit préciser.
+ */
+export function criteresNonConformes(z: ZoneManuelle, q: QualificationZone | undefined): string[] {
+  if (q?.verdict !== 'NC') return [];
+  if (q.nc) return q.nc.filter((id) => z.criteres.includes(id));
+  if (z.criteres.length === 1) return z.criteres;
+  if (!TYPES_IMAGE.includes(z.type) || !q.nature) return [];
+  const vise = q.nature === 'decorative' ? '1.2' : aUneAlternative(z) ? '1.3' : '1.1';
+  return z.criteres.includes(vise) ? [vise] : [];
+}
+
+/** Critères rendus non conformes par au moins une zone jugée par l'auditeur. */
+export function criteresNcParZones(zones: ZoneManuelle[], q: QualificationPage): Set<string> {
+  const cles = clesDesZones(zones);
+  return new Set(zones.flatMap((z, i) => criteresNonConformes(z, q.zones[cles[i]])));
+}
+
+/**
+ * Statut final d'un critère : la décision de l'auditeur sur le critère prime, puis une zone qu'il a
+ * jugée non conforme, puis le résultat automatique.
+ */
+export function statutFinal(c: ResultatCritere, q: QualificationPage, ncParZones: Set<string> = new Set()): Statut {
+  return q.criteres[c.id]?.statut || (ncParZones.has(c.id) ? 'NC' : c.statut);
+}
+
+/**
+ * Statut à proposer quand toutes les zones d'un critère « à vérifier » sont jugées conformes :
+ * C, ou NA si aucune image n'est de la nature que vise le critère. L'auditeur confirme.
+ */
+export function suggestion(c: ResultatCritere, zones: ZoneManuelle[], q: QualificationPage): 'C' | 'NA' | undefined {
+  if (c.statut !== 'AV' || q.criteres[c.id]?.statut || c.constats.some((k) => k.statut === 'AV')) return undefined;
+  const cles = clesDesZones(zones);
+  const siennes = zones.map((z, i) => ({ z, qz: q.zones[cles[i]] })).filter(({ z }) => z.criteres.includes(c.id));
+  if (!siennes.length || !siennes.every(({ z, qz }) => qz?.verdict === 'C' || (criteresNonConformes(z, qz).length && !criteresNonConformes(z, qz).includes(c.id)))) return undefined;
+  const horsSujet = c.id === '1.2' ? 'information' : ['1.1', '1.3'].includes(c.id) ? 'decorative' : undefined;
+  return horsSujet && siennes.every(({ qz }) => qz?.nature === horsSujet) ? 'NA' : 'C';
 }
 
 /** Une ligne par critère : pour reporter dans la grille d'audit. */
 export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage): string {
   const cles = clesDesZones(zones);
+  const ncParZones = criteresNcParZones(zones, q);
   const entete = [
     'URL', 'Titre de la page', 'Date', 'Critère', 'Thème', 'Intitulé', 'Vérification',
     'Statut automatique', 'Décision auditeur', 'Statut final',
@@ -104,9 +153,9 @@ export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], 
     ].filter(Boolean);
     return [
       q.url, q.titre, q.maj.slice(0, 10), c.id, c.theme, c.titre, VERIFICATION[c.couverture].libelle,
-      LIBELLES_STATUT[c.statut], LIBELLES_VERDICT[q.criteres[c.id]?.statut ?? ''], LIBELLES_STATUT[statutFinal(c, q)],
+      LIBELLES_STATUT[c.statut], LIBELLES_VERDICT[q.criteres[c.id]?.statut ?? ''], LIBELLES_STATUT[statutFinal(c, q, ncParZones)],
       String(anomalies), String(lesZones.length),
-      String(lesZones.filter(({ q }) => q?.verdict === 'NC').length),
+      String(lesZones.filter(({ z, q }) => concerne(z, q, c.id)).length),
       String(lesZones.filter(({ q }) => !q?.verdict).length),
       notes.join(' | '),
       c.impact?.publics.join(' ; ') ?? '', c.impact?.exemple ?? '',
@@ -150,9 +199,10 @@ const cellule = (v: string) => v.replace(/[\t\r\n]+/g, ' ').trim();
  */
 export function grilleAudit(criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage): string {
   const cles = clesDesZones(zones);
+  const ncParZones = criteresNcParZones(zones, q);
   return criteres
     .map((c) => {
-      const final = statutFinal(c, q);
+      const final = statutFinal(c, q, ncParZones);
       const anomalies = new Map<string, number>();
       for (const k of c.constats.filter((k) => k.statut === 'NC')) {
         anomalies.set(k.message, (anomalies.get(k.message) ?? 0) + Math.max(1, k.elements.length));
@@ -161,7 +211,7 @@ export function grilleAudit(criteres: ResultatCritere[], zones: ZoneManuelle[], 
         q.criteres[c.id]?.note,
         ...zones
           .map((z, i) => ({ z, qz: q.zones[cles[i]] }))
-          .filter(({ z, qz }) => z.criteres.includes(c.id) && qz?.verdict === 'NC' && qz.note)
+          .filter(({ z, qz }) => z.criteres.includes(c.id) && concerne(z, qz, c.id) && qz!.note)
           .map(({ qz }) => qz!.note),
       ].filter(Boolean) as string[];
       // Les anomalies automatiques ne sont reprises que si le critère reste non conforme.

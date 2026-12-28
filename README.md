@@ -109,11 +109,21 @@ plusieurs, cochez ceux qui sont en cause. Quand toutes les zones d'un critère s
 automatique, et une note. Tout est enregistré automatiquement, par page (URL sans ancre), dans le
 stockage local du navigateur ; une nouvelle analyse de la même page retrouve la qualification.
 
-**Copier pour la grille d'audit** remplit la grille officielle du
-[kit d'audit RGAA](https://accessibilite.numerique.gouv.fr/ressources/kit-audit/) : dans l'onglet de la
-page (P01, P02…), sélectionnez la cellule **D4** et collez. Les colonnes Statut, Dérogation et
-« Modifications à apporter » se remplissent pour les 106 critères ; « à vérifier » devient NT tant que
-vous n'avez pas tranché.
+**Copier pour la grille d'audit** copie les 106 critères, à coller d'un seul coup dans l'onglet de la page
+(P01, P02…). Choisissez d'abord votre grille, le choix est mémorisé :
+
+| Grille | Cellule où coller | Colonnes remplies |
+|---|---|---|
+| Accessiblement | **E4** | Statut, Dérogation, Personnes impactées, Modifications à apporter, Commentaire |
+| Access42 | **E4** | Statut, Dérogation, Modifications à apporter |
+| Officielle ([kit d'audit RGAA](https://accessibilite.numerique.gouv.fr/ressources/kit-audit/)) | **D4** | Statut, Dérogation, Modifications à apporter |
+
+« À vérifier » devient NT tant que vous n'avez pas tranché. Le constat reprend vos notes, puis chaque anomalie
+avec le code de trois éléments au plus ; la correction est celle que vous saisissez dans le critère. Le collage
+remplace ce que ces colonnes contenaient déjà.
+
+Dans le détail d'un critère, **Copier ce critère pour la grille** ne copie que sa ligne ; l'extension indique
+la cellule où la coller.
 
 Deux exports CSV (séparateur « ; », UTF-8, ouverts directement par Excel, importables dans Google Sheets) :
 

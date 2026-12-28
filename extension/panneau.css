@@ -31,7 +31,7 @@ button:disabled { opacity: .6; cursor: progress; }
 /* En-tête : barre d'actions */
 .entete { border-bottom: 1px solid var(--bord); padding: .45rem .75rem; background: var(--fond); }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
-.groupe { display: flex; flex-wrap: wrap; gap: .3rem; }
+.groupe { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
 .export { margin-left: auto; }
 .version { font-weight: normal; color: var(--doux); }
 .etat { margin: 0; color: var(--doux); flex: 1 1 18rem; order: 9; }

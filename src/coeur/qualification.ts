@@ -1,5 +1,5 @@
 import type { ResultatCritere, Statut, ZoneManuelle } from '../types.js';
-import { VERIFICATION } from './affichage.js';
+import { VERIFICATION, codeLisible } from './affichage.js';
 
 /** Nature d'une image, telle que l'auditeur la qualifie. */
 export type Nature = 'decorative' | 'information' | '';
@@ -15,7 +15,10 @@ export interface QualificationZone {
 }
 export interface QualificationCritere {
   statut: Verdict;
+  /** Ce que l’auditeur constate. */
   note: string;
+  /** Ce qu’il faut corriger : colonne « Modifications à apporter » des grilles d’audit. */
+  correction?: string;
 }
 
 /** Qualification d'une page, mémorisée par URL. */
@@ -141,7 +144,7 @@ export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], 
   const entete = [
     'URL', 'Titre de la page', 'Date', 'Critère', 'Thème', 'Intitulé', 'Vérification',
     'Statut automatique', 'Décision auditeur', 'Statut final',
-    'Anomalies automatiques', 'Zones à examiner', 'Zones non conformes', 'Zones non qualifiées', 'Notes',
+    'Anomalies automatiques', 'Zones à examiner', 'Zones non conformes', 'Zones non qualifiées', 'Notes', 'Correction',
     'Personnes impactées', 'Exemple d’impact',
   ];
   const lignes = criteres.map((c) => {
@@ -157,7 +160,7 @@ export function csvCriteres(criteres: ResultatCritere[], zones: ZoneManuelle[], 
       String(anomalies), String(lesZones.length),
       String(lesZones.filter(({ z, q }) => concerne(z, q, c.id)).length),
       String(lesZones.filter(({ q }) => !q?.verdict).length),
-      notes.join(' | '),
+      notes.join(' | '), q.criteres[c.id]?.correction ?? '',
       c.impact?.publics.join(' ; ') ?? '', c.impact?.exemple ?? '',
     ];
   });
@@ -186,37 +189,103 @@ export function tauxConformite(statuts: Statut[]): number | undefined {
   return c + nc ? Math.round((c / (c + nc)) * 1000) / 10 : undefined;
 }
 
-/** La grille officielle n'accepte que C, NC, NA et NT : « à vérifier » n'est pas tranché, donc NT. */
+/** Les grilles n'acceptent que C, NC, NA et NT : « à vérifier » n'est pas tranché, donc NT. */
 const STATUT_GRILLE: Record<Statut, string> = { C: 'C', NC: 'NC', NA: 'NA', NT: 'NT', AV: 'NT' };
 
-const cellule = (v: string) => v.replace(/[\t\r\n]+/g, ' ').trim();
+export type FormatGrille = 'accessiblement' | 'access42' | 'dinum';
+type ColonneGrille = 'statut' | 'derogation' | 'publics' | 'correction' | 'constat' | 'constatEtCorrection';
 
 /**
- * Bloc à coller dans la grille d'audit officielle du RGAA (kit d'audit de la DINUM), onglet de la page
- * (P01, P02…), cellule D4 : une ligne par critère, dans l'ordre du référentiel, avec les colonnes
- * Statut, Dérogation (toujours « N ») et Modifications à apporter. Les colonnes Thématique, Critère
- * et Recommandation de la grille, calculées par des formules, ne sont pas écrasées.
+ * Grilles d'audit prises en charge. Dans toutes, un onglet par page (P01, P02…), le critère 1.1 en ligne 4 et
+ * les colonnes à remplir côte à côte, à partir de « Statut ». Elles diffèrent par la première colonne et par
+ * celles qui suivent. Hors dérogation, la colonne Dérogation vaut « N » dans la grille de la DINUM, rien ailleurs.
  */
-export function grilleAudit(criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage): string {
+export const GRILLES: Record<FormatGrille, { libelle: string; colonne: string; derogation: string; colonnes: ColonneGrille[] }> = {
+  accessiblement: { libelle: 'Accessiblement', colonne: 'E', derogation: '', colonnes: ['statut', 'derogation', 'publics', 'correction', 'constat'] },
+  access42: { libelle: 'Access42', colonne: 'E', derogation: '', colonnes: ['statut', 'derogation', 'constatEtCorrection'] },
+  dinum: { libelle: 'Officielle (DINUM)', colonne: 'D', derogation: 'N', colonnes: ['statut', 'derogation', 'constatEtCorrection'] },
+};
+const PREMIERE_LIGNE = 4;
+
+/** Cellule où coller les résultats, à partir du rang du critère dans le référentiel (0 : le 1.1, donc toute la page). */
+export const celluleGrille = (format: FormatGrille, rang = 0): string => `${GRILLES[format].colonne}${PREMIERE_LIGNE + rang}`;
+
+/**
+ * Texte d'une cellule dans un bloc séparé par des tabulations. Les tableurs acceptent plusieurs lignes dans une
+ * cellule si elle est entre guillemets. Un texte qui commence par = + - ou @ serait lu comme une formule.
+ */
+function cellule(v: string): string {
+  let t = v.replace(/\t+/g, ' ').replace(/\r\n?/g, '\n').trim();
+  if (/^[=+@-]/.test(t)) t = t.startsWith('- ') ? `•${t.slice(1)}` : `'${t}`;
+  return /["\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+/** Nombre d'éléments cités en exemple pour chaque anomalie, et longueur maximale de leur code. */
+const EXEMPLES = 3;
+const LONGUEUR_CODE = 160;
+
+function extrait(html: string): string {
+  const code = codeLisible(html).replace(/\s+/g, ' ').replace(/data:[^"']{40,}/g, 'data:…').trim();
+  return code.length > LONGUEUR_CODE ? `${code.slice(0, LONGUEUR_CODE)}…` : code;
+}
+
+/** Le constat : les notes de l'auditeur, puis chaque anomalie avec quelques exemples. */
+function constat(c: ResultatCritere, final: Statut, notes: string[]): string {
+  // Les anomalies automatiques ne sont reprises que si le critère reste non conforme.
+  const anomalies = new Map<string, { nombre: number; codes: string[] }>();
+  for (const k of final === 'NC' ? c.constats.filter((k) => k.statut === 'NC') : []) {
+    const a = anomalies.get(k.message) ?? { nombre: 0, codes: [] };
+    a.nombre += Math.max(1, k.elements.length);
+    a.codes.push(...k.elements.map((e) => extrait(e.html)).filter(Boolean));
+    anomalies.set(k.message, a);
+  }
+  // axe-core et les contrôles maison signalent souvent les mêmes éléments : leur code n'est cité qu'une fois.
+  const dejaCites = new Set<string>();
+  const blocs = [...anomalies].map(([message, { nombre, codes }]) => {
+    const cites = codes.every((code) => dejaCites.has(code)) ? [] : codes.slice(0, EXEMPLES);
+    codes.forEach((code) => dejaCites.add(code));
+    const reste = nombre - cites.length;
+    return [
+      nombre > 1 ? `${message} (${nombre} éléments)` : message,
+      ...cites.map((code) => `- ${code}`),
+      ...(cites.length && reste > 0 ? [`- … et ${reste} autre${reste > 1 ? 's' : ''}`] : []),
+    ].join('\n');
+  });
+  return [...notes, ...blocs].join('\n\n');
+}
+
+/**
+ * Bloc à coller dans la grille d'audit, à la cellule que donne celluleGrille : une ligne par critère, dans
+ * l'ordre du référentiel, avec les colonnes de GRILLES. Celles qui précèdent le statut (thématique, critère,
+ * intitulé) ne sont pas touchées. Avec `seulement`, un seul critère.
+ */
+export function grilleAudit(
+  criteres: ResultatCritere[], zones: ZoneManuelle[], q: QualificationPage, format: FormatGrille = 'accessiblement', seulement?: string,
+): string {
   const cles = clesDesZones(zones);
   const ncParZones = criteresNcParZones(zones, q);
   return criteres
+    .filter((c) => !seulement || c.id === seulement)
     .map((c) => {
       const final = statutFinal(c, q, ncParZones);
-      const anomalies = new Map<string, number>();
-      for (const k of c.constats.filter((k) => k.statut === 'NC')) {
-        anomalies.set(k.message, (anomalies.get(k.message) ?? 0) + Math.max(1, k.elements.length));
-      }
       const notes = [
         q.criteres[c.id]?.note,
         ...zones
           .map((z, i) => ({ z, qz: q.zones[cles[i]] }))
           .filter(({ z, qz }) => z.criteres.includes(c.id) && concerne(z, qz, c.id) && qz!.note)
           .map(({ qz }) => qz!.note),
-      ].filter(Boolean) as string[];
-      // Les anomalies automatiques ne sont reprises que si le critère reste non conforme.
-      const auto = final === 'NC' ? [...anomalies].map(([m, n]) => (n > 1 ? `${m} (${n})` : m)) : [];
-      return [STATUT_GRILLE[final], 'N', cellule([...notes, ...auto].join(' ; '))].join('\t');
+      ].map((n) => n?.trim()).filter(Boolean) as string[];
+      const leConstat = constat(c, final, notes);
+      const correction = q.criteres[c.id]?.correction?.trim() ?? '';
+      const valeurs: Record<ColonneGrille, string> = {
+        statut: STATUT_GRILLE[final],
+        derogation: GRILLES[format].derogation,
+        publics: final === 'NC' ? (c.impact?.publics.join(', ') ?? '') : '',
+        correction,
+        constat: leConstat,
+        constatEtCorrection: [leConstat, correction && `Correction : ${correction}`].filter(Boolean).join('\n\n'),
+      };
+      return GRILLES[format].colonnes.map((k) => cellule(valeurs[k])).join('\t');
     })
     .join('\r\n');
 }

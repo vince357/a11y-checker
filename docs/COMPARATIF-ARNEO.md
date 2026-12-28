@@ -24,7 +24,7 @@ les contrôles sont réécrits à partir du texte du RGAA. Seules les idées de 
 | Qualification élément par élément (image décorative ou informative, verdict, note) | non | oui |
 | Mise en avant des éléments d'un critère | oui, avec atténuation du reste de la page | « Montrer » et « Encadrer tous les éléments » |
 | Ouvrir l'élément dans l'inspecteur | oui | oui |
-| Export | presse-papiers vers la grille officielle (B4) | copie vers la grille officielle (D4) et deux exports CSV (v0.5) |
+| Export | presse-papiers vers la grille officielle (B4) | copie vers la grille Accessiblement ou Access42 (E4) ou officielle (D4), par page ou par critère, et deux exports CSV |
 | Désactiver les CSS, zoom 200 % | oui | oui (v0.7) |
 | Ordre de tabulation dessiné dans la page | non | oui (v0.7) |
 | Synthèse multi-pages par domaine | oui | non : le travail reste page par page |

@@ -174,8 +174,22 @@ test('les 106 critères sont affichés par thématique, filtrables, et copiables
   );
   const lignes = texte.split('\r\n');
   assert.equal(lignes.length, 106);
-  assert.match(lignes[0], /^NC\tN\t.+/, '1.1 non conforme, avec l’anomalie');
-  assert.ok(lignes.every((l) => /^(C|NC|NA|NT)\tN\t/.test(l)));
+  assert.match(lignes[0], /^NC\t\tPersonnes [^\t]+\t\t.+/, '1.1 non conforme, avec l’anomalie');
+  assert.ok(lignes.every((l) => /^(C|NC|NA|NT)\t\t[^\t]*\t[^\t]*\t[^\t]*$/.test(l)));
+  await panneau.getByText(/sélectionnez la cellule E4 et collez|collez en cellule E4/).waitFor();
+
+
+  // Un seul critère, depuis son détail ; la grille choisie change la cellule et la colonne Dérogation.
+  await panneau.getByRole('combobox', { name: 'Grille' }).selectOption('dinum');
+  await panneau.getByRole('button', { name: 'Critère 2.1 : afficher le détail' }).click();
+  await panneau.getByRole('button', { name: 'Copier ce critère pour la grille' }).click();
+  await panneau.getByText(/sélectionnez la cellule D13 et collez|collez en cellule D13/).waitFor();
+  const seul = await panneau.evaluate(async () =>
+    (document.getElementById('presse-papiers') as HTMLTextAreaElement).value || navigator.clipboard.readText(),
+  );
+  assert.match(seul, /^(C|NC|NA|NT)\tN\t/);
+  assert.ok(!seul.includes('\r\n'));
+  await panneau.getByRole('combobox', { name: 'Grille' }).selectOption('accessiblement');
 });
 
 test('« Encadrer toutes les zones » numérote les zones', async () => {

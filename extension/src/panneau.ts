@@ -5,8 +5,8 @@ import { construireReferentiel, type FichierCorrespondance, type FichierImpacts,
 import type { Constat, Couverture, ElementInfo, Referentiel, ResultatCritere, Statut, ZoneManuelle } from '../../src/types.js';
 import type { Requete, Reponse } from './messages.js';
 import {
-  cleDePage, clesDesZones, criteresNcParZones, criteresNonConformes, csvCriteres, csvZones, grilleAudit, pageVide, statutFinal, suggestion, tauxConformite, TYPES_IMAGE,
-  type QualificationPage, type Nature, type Verdict,
+  celluleGrille, cleDePage, clesDesZones, criteresNcParZones, criteresNonConformes, csvCriteres, csvZones, GRILLES, grilleAudit, pageVide, statutFinal, suggestion, tauxConformite, TYPES_IMAGE,
+  type FormatGrille, type QualificationPage, type Nature, type Verdict,
 } from '../../src/coeur/qualification.js';
 
 interface PaquetReferentiels {
@@ -228,8 +228,12 @@ function blocDecisionCritere(c: ResultatCritere): HTMLElement {
       majSynthese();
       enregistrer();
     }),
-    champNote(q.note, `Note sur le critère ${c.id}`, (v) => {
+    champNote(q.note, `Note sur le critère ${c.id} (constat)`, (v) => {
       q.note = v;
+      enregistrer(true);
+    }),
+    champNote(q.correction ?? '', `Correction à apporter pour le critère ${c.id}`, (v) => {
+      q.correction = v;
       enregistrer(true);
     }),
   );
@@ -485,6 +489,7 @@ function afficherDetail(c: ResultatCritere) {
     h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail),
     blocDecisionCritere(c),
     h('div', { id: 'suggestion', role: 'status' }),
+    boutonCopieCritere(c),
   );
   majLigne(c);
   majSuggestion();
@@ -673,6 +678,41 @@ async function copier(texte: string): Promise<boolean> {
   return ok;
 }
 
+/** Grille d'audit choisie par l'auditeur, mémorisée. */
+let formatGrille: FormatGrille = 'accessiblement';
+
+async function preparerGrille() {
+  const cle = 'reglages:grille';
+  const memorise = (await chrome.storage.local.get(cle))[cle] as FormatGrille | undefined;
+  if (memorise && memorise in GRILLES) formatGrille = memorise;
+  const choix = $<HTMLSelectElement>('format-grille');
+  choix.replaceChildren(...(Object.keys(GRILLES) as FormatGrille[]).map((f) => h('option', { value: f }, GRILLES[f].libelle)));
+  choix.value = formatGrille;
+  choix.addEventListener('change', () => {
+    formatGrille = choix.value as FormatGrille;
+    void chrome.storage.local.set({ [cle]: formatGrille });
+  });
+}
+
+/** Copie toute la page, ou un seul critère, et dit dans quelle cellule coller. */
+async function copierPourGrille(c?: ResultatCritere) {
+  if (!analyse) return;
+  const ok = await copier(grilleAudit(analyse.criteres, analyse.zones, qualif, formatGrille, c?.id));
+  const ou = `cellule ${celluleGrille(formatGrille, c ? analyse.criteres.findIndex((k) => k.id === c.id) : 0)}`;
+  const quoi = c ? `Critère ${c.id} copié` : `Résultats des ${analyse.criteres.length} critères copiés`;
+  etat(
+    ok
+      ? `${quoi}. Dans l’onglet de la page (P01…), sélectionnez la ${ou} et collez.`
+      : `Copie refusée par le navigateur : sélectionnez le texte affiché et copiez-le (Cmd+C), puis collez en ${ou}.`,
+  );
+}
+
+function boutonCopieCritere(c: ResultatCritere): HTMLElement {
+  const b = h('button', { type: 'button', class: 'secondaire' }, 'Copier ce critère pour la grille');
+  b.addEventListener('click', () => copierPourGrille(c));
+  return h('p', {}, b);
+}
+
 async function demarrer() {
   referentiel = await chargerReferentiel();
   $('version').textContent = referentiel.version;
@@ -682,15 +722,8 @@ async function demarrer() {
   for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-outil]'))) {
     b.addEventListener('click', () => basculerOutil(b.dataset.outil as Outil));
   }
-  $('copier-grille').addEventListener('click', async () => {
-    if (!analyse) return;
-    const ok = await copier(grilleAudit(analyse.criteres, analyse.zones, qualif));
-    etat(
-      ok
-        ? `Résultats des ${analyse.criteres.length} critères copiés. Dans la grille d’audit, onglet de la page (P01…), sélectionnez la cellule D4 et collez.`
-        : 'Copie refusée par le navigateur : sélectionnez le texte affiché et copiez-le (Cmd+C), puis collez en D4.',
-    );
-  });
+  await preparerGrille();
+  $('copier-grille').addEventListener('click', () => copierPourGrille());
   $('export-criteres').addEventListener('click', () => {
     if (analyse) telecharger(nomFichier('criteres'), csvCriteres(analyse.criteres, analyse.zones, qualif));
   });

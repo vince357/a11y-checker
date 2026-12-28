@@ -67,6 +67,17 @@ button:disabled { opacity: .6; cursor: progress; }
 .statut-C { color: var(--c); background: var(--c-fond); border-color: var(--c); }
 .statut-NA { color: var(--na); background: var(--na-fond); }
 .statut-NT { color: var(--nt); background: var(--nt-fond); border: 1px dashed var(--nt); }
+
+/* Fond selon le statut : thématiques, critères, détail et zones. Le statut reste toujours écrit à côté. */
+[data-statut="NC"] { --fond-statut: var(--nc-fond); --trait-statut: var(--nc); }
+[data-statut="AV"] { --fond-statut: var(--av-fond); --trait-statut: var(--av); }
+[data-statut="C"] { --fond-statut: var(--c-fond); --trait-statut: var(--c); }
+[data-statut="NA"] { --fond-statut: var(--na-fond); --trait-statut: var(--na); }
+[data-statut="NT"] { --fond-statut: var(--nt-fond); --trait-statut: var(--bord); }
+[data-statut] { background: var(--fond-statut); }
+/* Sur un fond de la même teinte, le badge passe en blanc pour rester visible. */
+[data-statut] .statut { background: var(--fond); }
+
 .auto { display: block; font-size: .72rem; color: var(--doux); }
 
 /* Type de vérification */
@@ -87,7 +98,7 @@ button:disabled { opacity: .6; cursor: progress; }
 .principale { padding-top: 0; }
 .titre-colonne { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--doux); }
 .navigation ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
-.navigation li { padding: .15rem 0; }
+.navigation li { padding: .15rem .4rem; border-left: 4px solid var(--trait-statut); }
 .navigation a { color: var(--texte); text-decoration: none; font-weight: 500; }
 .navigation a:hover { color: var(--accent); text-decoration: underline; }
 .navigation .compte { color: var(--doux); font-size: .78rem; }
@@ -101,7 +112,7 @@ button:disabled { opacity: .6; cursor: progress; }
   .colonne { overflow-y: auto; min-height: 0; }
   .navigation { border-right: 1px solid var(--bord); background: var(--fond-2); }
   .navigation ol { flex-direction: column; flex-wrap: nowrap; }
-  .navigation li { border-bottom: 1px solid var(--bord); padding: .3rem 0; }
+  .navigation li { border-bottom: 1px solid var(--bord); padding: .3rem .4rem; }
   .detail { border-left: 1px solid var(--bord); }
 }
 
@@ -115,9 +126,10 @@ button:disabled { opacity: .6; cursor: progress; }
 .tableau thead th { position: sticky; top: 0; background: var(--fond); z-index: 1; text-align: left; font-size: .75rem; color: var(--doux); font-weight: 600; padding: .3rem .4rem; border-bottom: 2px solid var(--bord); }
 .tableau td, .tableau tbody th { padding: .3rem .4rem; border-bottom: 1px solid var(--bord); vertical-align: top; text-align: left; }
 .tableau tr[data-critere] { cursor: pointer; }
-.tableau tr[data-critere]:hover { background: var(--fond-2); }
-.tableau tr.choisi { background: var(--accent-fond); box-shadow: inset 3px 0 0 var(--accent); }
-.ligne-theme th { background: var(--fond-2); font-size: .85rem; padding: .35rem .4rem; border-bottom: 1px solid var(--bord); }
+.tableau tr[data-critere]:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.tableau tr.choisi { box-shadow: inset 4px 0 0 var(--accent), inset 0 0 0 1px var(--accent); }
+.ligne-theme th { font-size: .85rem; padding: .35rem .4rem; border-top: 2px solid var(--trait-statut); border-bottom: 1px solid var(--trait-statut); }
+.statut-theme { margin-left: .4rem; }
 .ouvrir { background: transparent; color: var(--accent); border: 0; padding: 0 .1rem; font-weight: 700; text-decoration: underline; }
 .nombre { text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -125,6 +137,8 @@ button:disabled { opacity: .6; cursor: progress; }
 abbr { text-decoration: none; }
 
 /* Détail d'un critère */
+.resume-detail { padding: .4rem .55rem; border-left: 4px solid var(--trait-statut); border-radius: .3rem; }
+.resume-detail p { margin: .3rem 0 0; }
 .entete-detail { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .entete-detail h2 { margin: 0; font-size: 1.05rem; }
 .intitule-detail { font-weight: 600; }
@@ -161,7 +175,7 @@ fieldset.radios label { margin-left: .2rem; }
 
 /* Zones */
 .liste { padding: 0; list-style: none; }
-.liste > li { border-top: 1px solid var(--bord); padding: .45rem 0; }
+.liste > li { border-top: 1px solid var(--bord); border-left: 4px solid var(--trait-statut); padding: .45rem .55rem; }
 #zones > li::before, .detail .liste > li::before { content: "Zone " attr(value) " · "; font-weight: 600; color: var(--zone); }
 li[data-qualifiee="oui"] > strong::after { content: " ✓ qualifiée"; color: var(--c); }
 .avertissement { font-size: .78rem; color: var(--doux); margin-top: 1.2rem; }

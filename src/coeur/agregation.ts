@@ -26,3 +26,14 @@ export function agreger(ref: Referentiel, constats: Constat[], zones: ZoneManuel
     return { ...critere, statut, lien: lienCritere(ref, critere), constats: cs, zones: nbZones };
   });
 }
+
+/**
+ * Statut d'ensemble d'un groupe de critères (une thématique) :
+ *
+ * - un seul critère NC rend l'ensemble NC ;
+ * - sinon, un critère à vérifier, puis un critère non testé, l'empêchent d'être conclu ;
+ * - une fois tout tranché, il est C ; les critères NA ne comptent pas, sauf si tous le sont.
+ */
+export function statutEnsemble(statuts: Statut[]): Statut {
+  return (['NC', 'AV', 'NT', 'C'] as const).find((s) => statuts.includes(s)) ?? 'NA';
+}

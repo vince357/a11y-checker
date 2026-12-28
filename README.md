@@ -84,6 +84,10 @@ conformité demande votre validation), **Détection partielle** (il ne repère q
 non-conformités), **Assisté** (il repère les éléments, vous jugez) et **Manuel** (non testé).
 Chaque critère dit aussi **quelles personnes sont impactées** par une non-conformité, avec un
 exemple concret à citer dans un rapport ou à l'oral (repris dans l'export CSV des critères).
+Le fond de couleur suit le statut, pour les critères comme pour les thématiques : **rouge pâle** dès qu'un critère est non
+conforme ; sinon **orange pâle** s'il en reste à vérifier ; sinon **blanc** s'il en reste de non testés ; **vert pâle** quand
+tout est conforme (les non applicables ne comptent pas) ; **gris** si tout est non applicable.
+
 L'outil traite 66 critères sur 106. Des cases à cocher filtrent par statut et par type de vérification. Le **taux de conformité** (C / (C + NC)) est recalculé à
 chacune de vos décisions. Chaque anomalie et chaque zone a un bouton **Montrer**.
 

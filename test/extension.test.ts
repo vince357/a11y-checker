@@ -134,6 +134,28 @@ test('un verdict de zone change le statut du critère, après choix du critère 
   assert.equal(await ligne('1.3').getAttribute('data-statut'), 'C');
 });
 
+test('le fond des thématiques et des critères suit leur statut', async () => {
+  const fond = (sel: string) => panneau.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  const [ROUGE, VERT] = ['rgb(253, 236, 234)', 'rgb(231, 245, 234)'];
+  const theme = panneau.locator('#theme-2 .ligne-theme th');
+  assert.equal(await theme.getAttribute('data-statut'), 'NC');
+  assert.equal(await fond('#theme-2 .ligne-theme th'), ROUGE);
+  assert.equal(await fond('#navigation-liste > li:nth-child(2)'), ROUGE);
+  assert.equal(await fond('tr[data-critere="2.1"]'), ROUGE);
+  // L'auditeur juge tous les critères de la thématique conformes : elle passe au vert.
+  const decider = async (id: string, choix: string) => {
+    await panneau.getByRole('button', { name: `Critère ${id} : afficher le détail` }).click();
+    await panneau.getByRole('group', { name: `Votre décision pour le critère ${id}` }).getByRole('radio', { name: choix, exact: true }).check();
+  };
+  for (const id of ['2.1', '2.2']) await decider(id, 'Conforme');
+  assert.match((await theme.textContent()) ?? '', /Conforme$/);
+  for (const sel of ['#theme-2 .ligne-theme th', '#navigation-liste > li:nth-child(2)', 'tr[data-critere="2.1"]', '#detail .resume-detail']) {
+    assert.equal(await fond(sel), VERT, sel);
+  }
+  for (const id of ['2.1', '2.2']) await decider(id, 'Non tranché');
+  assert.equal(await fond('#theme-2 .ligne-theme th'), ROUGE);
+});
+
 test('les 106 critères sont affichés par thématique, filtrables, et copiables pour la grille', async () => {
   assert.equal(await panneau.locator('#criteres tr[data-critere]').count(), 106);
   assert.equal(await panneau.locator('#navigation-liste > li').count(), 13);

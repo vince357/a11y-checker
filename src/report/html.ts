@@ -35,7 +35,7 @@ function critere(c: ResultatCritere): string {
         )
         .join('')}</ul>`
     : '';
-  return `<tr>
+  return `<tr class="ligne-${c.statut}">
     <th scope="row"><a href="${esc(c.lien)}">${esc(c.id)}</a></th>
     <td>${esc(c.titre)} <small class="verif">${VERIFICATION[c.couverture].libelle}</small>${detail}${
       c.statut === 'NC' && c.impact ? `<p><strong>Personnes impactées :</strong> ${esc(c.impact.publics.join(' ; '))}.<br><strong>Exemple :</strong> ${esc(c.impact.exemple)}</p>` : ''
@@ -99,6 +99,7 @@ export function rapportHtml(audit: ResultatAudit): string {
   .statut-C { background: #e0f5e0; color: #145214; border: 1px solid #145214; }
   .statut-NA { background: #eee; color: #333; border: 1px solid #555; }
   .statut-NT { background: #fff; color: #333; border: 1px dashed #555; }
+  .ligne-NC { background: #fff0f0; } .ligne-AV { background: #fff8e1; } .ligne-C { background: #eefaee; } .ligne-NA { background: #f3f3f3; }
   .synthese { display: flex; gap: 1.5rem; list-style: none; padding: 0; }
   .capture { max-width: 100%; max-height: 240px; border: 2px dashed #8a0000; display: block; }
   figure { margin: .5rem 0; }

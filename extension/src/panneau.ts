@@ -1,4 +1,4 @@
-import { agreger } from '../../src/coeur/agregation.js';
+import { agreger, statutEnsemble } from '../../src/coeur/agregation.js';
 import { assembler, type AnalyseCadre } from '../../src/coeur/cadres.js';
 import { codeLisible, VERIFICATION } from '../../src/coeur/affichage.js';
 import { construireReferentiel, type FichierCorrespondance, type FichierImpacts, type FichierReferentiel } from '../../src/coeur/referentiel.js';
@@ -213,6 +213,7 @@ function majLigne(c: ResultatCritere) {
   }
   const tr = document.querySelector<HTMLElement>(`tr[data-critere="${c.id}"]`);
   if (tr) tr.dataset.statut = statut;
+  if (c.id === critereOuvert) document.querySelector<HTMLElement>('#detail .resume-detail')?.setAttribute('data-statut', statut);
 }
 
 function blocDecisionCritere(c: ResultatCritere): HTMLElement {
@@ -289,7 +290,10 @@ function choixCriteres(z: ZoneManuelle, q: QualificationPage['zones'][string]): 
 function blocQualificationZone(z: ZoneManuelle, i: number, li: HTMLElement): HTMLElement {
   const cle = analyse!.cles[i];
   const q = (qualif.zones[cle] ??= { nature: '', verdict: '', note: '' });
-  const maj = () => (li.dataset.qualifiee = q.verdict ? 'oui' : 'non');
+  const maj = () => {
+    li.dataset.qualifiee = q.verdict ? 'oui' : 'non';
+    li.dataset.statut = q.verdict || 'AV';
+  };
   maj();
   const bloc = h('div', { class: 'decision' });
   const choix = h('div');
@@ -368,7 +372,7 @@ function majSynthese() {
   filtrer();
 }
 
-/** Navigation par thématique : critères non conformes et nombre de critères tranchés. */
+/** Thématiques (navigation et tableau) : statut d'ensemble, critères non conformes et nombre de critères tranchés. */
 function majNavigation() {
   if (!analyse) return;
   const themes = [...new Set(analyse.criteres.map((c) => c.theme))];
@@ -377,6 +381,12 @@ function majNavigation() {
       const finals = analyse!.criteres.filter((c) => c.theme === t).map((c) => final(c));
       const nc = finals.filter((f) => f === 'NC').length;
       const tranches = finals.filter((f) => f === 'C' || f === 'NC' || f === 'NA').length;
+      const statut = statutEnsemble(finals);
+      const entete = document.querySelector<HTMLElement>(`#theme-${i + 1} .ligne-theme th`);
+      if (entete) {
+        entete.dataset.statut = statut;
+        entete.querySelector('.statut-theme')?.replaceChildren(badge(statut));
+      }
       const a = h('a', { href: `#theme-${i + 1}` }, `${i + 1}. ${t}`);
       a.addEventListener('click', (e) => {
         e.preventDefault();
@@ -386,8 +396,9 @@ function majNavigation() {
       });
       return h(
         'li',
-        {},
+        { 'data-statut': statut, title: LIBELLES[statut] },
         a,
+        h('span', { class: 'visuellement-cache' }, ` : ${LIBELLES[statut]},`),
         h('span', { class: 'compte' }, ` ${tranches}/${finals.length}`),
         nc ? h('span', { class: 'compte-nc' }, ` ${nc} NC`) : null,
       );
@@ -465,8 +476,12 @@ function afficherDetail(c: ResultatCritere) {
   const titre = h('h2', { id: 'titre-detail', tabindex: '-1' }, `Critère ${c.id}`);
   const anomalies = anomaliesDe(c);
   detail.replaceChildren(
-    h('div', { class: 'entete-detail' }, titre, h('span', { 'data-statut-de': c.id }), h('span', { class: `verif verif-${c.couverture}` }, VERIFICATION[c.couverture].libelle)),
-    h('p', { class: 'intitule-detail' }, c.titre),
+    h(
+      'div',
+      { class: 'resume-detail' },
+      h('div', { class: 'entete-detail' }, titre, h('span', { 'data-statut-de': c.id }), h('span', { class: `verif verif-${c.couverture}` }, VERIFICATION[c.couverture].libelle)),
+      h('p', { class: 'intitule-detail' }, c.titre),
+    ),
     h('p', { class: 'verif-detail' }, h('strong', {}, `Vérification : ${VERIFICATION[c.couverture].libelle}. `), VERIFICATION[c.couverture].detail),
     blocDecisionCritere(c),
     h('div', { id: 'suggestion', role: 'status' }),
@@ -586,7 +601,7 @@ function afficher(titre: string, url: string, criteres: ResultatCritere[], zones
       h(
         'tbody',
         { id: `theme-${i + 1}`, class: 'theme' },
-        h('tr', { class: 'ligne-theme' }, h('th', { colspan: '6', scope: 'colgroup', tabindex: '-1' }, `${i + 1}. ${t}`)),
+        h('tr', { class: 'ligne-theme' }, h('th', { colspan: '6', scope: 'colgroup', tabindex: '-1' }, `${i + 1}. ${t} `, h('span', { class: 'statut-theme' }))),
         ...criteres.filter((c) => c.theme === t).map(ligneCritere),
       ),
     ),
